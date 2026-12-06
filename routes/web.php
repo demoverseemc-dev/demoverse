@@ -1,0 +1,165 @@
+<?php
+
+use App\Http\Controllers\ArtistController;
+use App\Http\Controllers\CollaborationRequestController;
+use App\Http\Controllers\CommissionOfferingController;
+use App\Http\Controllers\CommissionRequestController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\FollowController;
+use App\Http\Controllers\GroupConversationController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MessageAttachmentController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessageReactionController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\SavedProjectController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\UploadController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public pages
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/', HomeController::class)->name('home');
+Route::view('/about', 'pages.about')->name('about');
+Route::view('/faq', 'pages.faq')->name('faq');
+Route::view('/terms', 'pages.terms')->name('terms');
+Route::view('/privacy', 'pages.privacy')->name('privacy');
+Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
+
+Route::get('/explore', ExploreController::class)->name('explore');
+
+/*
+|--------------------------------------------------------------------------
+| Authenticated + verified area
+|--------------------------------------------------------------------------
+| Declared before the public {slug} routes so /projects/create etc. win.
+*/
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Profile (the signed-in user's own)
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // Uploads (step 1 of two-step image uploads; returns JSON {id, url})
+    Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:uploads')->name('uploads.store');
+
+    // Portfolio
+    Route::get('/portfolio/create', [PortfolioItemController::class, 'create'])->name('portfolio.create');
+    Route::post('/portfolio', [PortfolioItemController::class, 'store'])->name('portfolio.store');
+    Route::get('/portfolio/{portfolioItem}/edit', [PortfolioItemController::class, 'edit'])->name('portfolio.edit');
+    Route::put('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'update'])->name('portfolio.update');
+    Route::delete('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'destroy'])->name('portfolio.destroy');
+
+    // Projects
+    Route::get('/my/projects', [ProjectController::class, 'mine'])->name('projects.mine');
+    Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
+    Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+    Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    Route::post('/projects/{project}/publish', [ProjectController::class, 'publish'])->name('projects.publish');
+    Route::get('/projects/{project}/manage', [ProjectController::class, 'manage'])->name('projects.manage');
+    Route::post('/projects/{project}/bookmark', [SavedProjectController::class, 'toggle'])->middleware('throttle:actions')->name('projects.bookmark');
+    Route::get('/saved', [SavedProjectController::class, 'index'])->name('saved.index');
+
+    // Collaboration requests + team
+    Route::post('/projects/{project}/requests', [CollaborationRequestController::class, 'store'])->middleware('throttle:actions')->name('collaboration-requests.store');
+    Route::patch('/collaboration-requests/{collaborationRequest}', [CollaborationRequestController::class, 'update'])->name('collaboration-requests.update');
+    Route::delete('/collaboration-requests/{collaborationRequest}', [CollaborationRequestController::class, 'destroy'])->name('collaboration-requests.destroy');
+    Route::patch('/projects/{project}/members/{member}', [ProjectMemberController::class, 'update'])->name('projects.members.update');
+    Route::delete('/projects/{project}/members/{member}', [ProjectMemberController::class, 'destroy'])->name('projects.members.destroy');
+
+    // Following
+    Route::post('/artists/{user}/follow', [FollowController::class, 'toggle'])->middleware('throttle:actions')->name('artists.follow');
+
+    // Commissions
+    Route::get('/my/commissions', [CommissionOfferingController::class, 'manage'])->name('commissions.manage');
+    Route::get('/commissions/create', [CommissionOfferingController::class, 'create'])->name('commissions.create');
+    Route::post('/commissions', [CommissionOfferingController::class, 'store'])->name('commissions.store');
+    Route::get('/commissions/{offering}/edit', [CommissionOfferingController::class, 'edit'])->name('commissions.edit');
+    Route::put('/commissions/{offering}', [CommissionOfferingController::class, 'update'])->name('commissions.update');
+    Route::delete('/commissions/{offering}', [CommissionOfferingController::class, 'destroy'])->name('commissions.destroy');
+    Route::post('/commissions/{offering}/requests', [CommissionRequestController::class, 'store'])->middleware('throttle:actions')->name('commission-requests.store');
+    Route::get('/commission-requests/{commissionRequest}', [CommissionRequestController::class, 'show'])->name('commission-requests.show');
+    Route::patch('/commission-requests/{commissionRequest}', [CommissionRequestController::class, 'update'])->name('commission-requests.update');
+    Route::post('/commission-requests/{commissionRequest}/feedback', [CommissionRequestController::class, 'feedback'])->name('commission-requests.feedback');
+
+    // Messages (polling JSON endpoints; no websocket server required)
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages/start/{user}', [MessageController::class, 'start'])->name('messages.start');
+    Route::get('/messages/inbox', [MessageController::class, 'inbox'])->name('messages.inbox');
+    Route::get('/messages/people', [MessageController::class, 'people'])->name('messages.people');
+    Route::get('/messages/attachments/{attachment}', [MessageAttachmentController::class, 'show'])->whereNumber('attachment')->name('messages.attachments.show');
+    Route::post('/messages/groups', [GroupConversationController::class, 'store'])->middleware('throttle:actions')->name('messages.groups.store');
+
+    Route::whereNumber('conversation')->group(function () {
+        Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
+        Route::post('/messages/{conversation}', [MessageController::class, 'store'])->middleware('throttle:messages')->name('messages.store');
+        Route::get('/messages/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');
+        Route::post('/messages/{conversation}/messages/{message}/reactions', [MessageReactionController::class, 'toggle'])
+            ->scopeBindings()->whereNumber('message')->middleware('throttle:actions')->name('messages.reactions.toggle');
+
+        // Group conversations (authorized in GroupConversationController via ConversationPolicy)
+        Route::get('/messages/{conversation}/avatar', [GroupConversationController::class, 'avatar'])->name('messages.groups.avatar');
+        Route::get('/messages/{conversation}/members', [GroupConversationController::class, 'members'])->name('messages.groups.members');
+        Route::post('/messages/{conversation}/details', [GroupConversationController::class, 'update'])->middleware('throttle:actions')->name('messages.groups.update');
+        Route::post('/messages/{conversation}/members', [GroupConversationController::class, 'addMembers'])->middleware('throttle:actions')->name('messages.groups.members.add');
+        Route::delete('/messages/{conversation}/members/{user}', [GroupConversationController::class, 'removeMember'])->middleware('throttle:actions')->name('messages.groups.members.remove');
+        Route::patch('/messages/{conversation}/members/{user}', [GroupConversationController::class, 'changeRole'])->middleware('throttle:actions')->name('messages.groups.members.role');
+        Route::post('/messages/{conversation}/leave', [GroupConversationController::class, 'leave'])->middleware('throttle:actions')->name('messages.groups.leave');
+    });
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    // Settings (account security — password, 2FA — uses Fortify's /user/* routes)
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings/preferences', [SettingsController::class, 'updatePreferences'])->name('settings.preferences');
+    Route::put('/settings/privacy', [SettingsController::class, 'updatePrivacy'])->name('settings.privacy');
+    Route::put('/settings/appearance', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+    Route::delete('/settings/account', [SettingsController::class, 'destroyAccount'])->name('settings.account.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Public discovery (guests welcome)
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+
+Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
+Route::get('/artists/{user}', [ArtistController::class, 'show'])->name('artists.show');
+
+Route::get('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'show'])->name('portfolio.show');
+
+Route::get('/commissions', [CommissionOfferingController::class, 'index'])->name('commissions.index');
+Route::get('/commissions/{offering}', [CommissionOfferingController::class, 'show'])->name('commissions.show');
+
+/*
+|--------------------------------------------------------------------------
+| Local-only component reference
+|--------------------------------------------------------------------------
+*/
+
+if (app()->isLocal()) {
+    Route::view('/_styleguide', 'dev.styleguide')->name('dev.styleguide');
+}

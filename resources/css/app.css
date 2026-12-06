@@ -1,0 +1,1137 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+/* Signed-in shell (layouts/app): the sidebar's collapsed look, keyed on a class an inline <head> script sets
+   before the first paint. Alpine only flips that class when the user toggles. */
+@custom-variant sidebar-collapsed (&:where(html.dv-sidebar-collapsed *));
+
+/*
+|--------------------------------------------------------------------------
+| DEMOVERSE design tokens (light mode is the default and only theme)
+|--------------------------------------------------------------------------
+| Text contrast on white: ink #181525 (17:1), ink-2 #6B647D (5.7:1).
+| ink-3 #938DA3 is ~3.2:1 — use it only for large text, icons or decoration.
+*/
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #f5f3ff;
+    --color-brand-100: #ede9fe;
+    --color-brand-200: #ddd6fe;
+    --color-brand-300: #c4b5fd;
+    --color-brand-400: #a78bfa;
+    --color-brand-500: #8b5cf6;
+    --color-brand-600: #7c3aed;
+    --color-brand-700: #6d28d9;
+    --color-brand-800: #5b21b6;
+    --color-brand-900: #4c1d95;
+    --color-brand-950: #2e1065;
+
+    --color-ink: #181525;
+    --color-ink-2: #6b647d;
+    --color-ink-3: #938da3;
+    --color-line: #e9e5f2;
+    --color-line-strong: #d9d3ea;
+    --color-canvas: #fafaff;
+    --color-surface: #ffffff;
+    --color-surface-2: #f8f7fc;
+    --color-lavender: #f5f3ff;
+
+    --color-success: #10b981;
+    --color-success-ink: #047857;
+    --color-warning: #f59e0b;
+    --color-warning-ink: #b45309;
+    --color-danger: #ef4444;
+    --color-danger-ink: #b91c1c;
+
+    --radius-card: 18px;
+    --radius-btn: 12px;
+    --radius-modal: 22px;
+
+    --shadow-soft: 0 1px 2px rgb(24 21 37 / 0.04), 0 8px 24px -14px rgb(76 29 149 / 0.22);
+    --shadow-lift: 0 2px 6px rgb(24 21 37 / 0.05), 0 22px 44px -20px rgb(76 29 149 / 0.38);
+    --shadow-nav: 0 1px 0 rgb(233 229 242 / 1), 0 6px 20px -16px rgb(76 29 149 / 0.25);
+
+    --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    --animate-pop-in: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    @keyframes fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes pop-in {
+        from {
+            opacity: 0;
+            transform: translateY(-4px) scale(0.98);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Sakuga VFX theming — ONLY documented public hooks are used here:
+| the --sk-* custom properties, ::part() styling hooks the components expose,
+| and host-element layout. The component source files are never modified.
+|--------------------------------------------------------------------------
+*/
+:root {
+    --sk-card: #ffffff;
+    --sk-ink: #2e1065;
+    --sk-dim: #938da3;
+    --sk-soft: #ddd6fe;
+    --sk-pri: #8b5cf6;
+    --sk-pri-ink: #ffffff;
+    --sk-on-pri: #ffffff;
+    --sk-acc: #a855f7;
+    --sk-track: #e9e5f2;
+    --sk-r: 12px;
+    --sk-bw: 1.5px;
+    --sk-sh: 0 1px 2px rgb(24 21 37 / 0.05);
+    --sk-tick: #6d28d9;
+    --sk-fill: #8b5cf6;
+}
+
+/* ---- Button -------------------------------------------------------------- */
+sakuga-button {
+    --sk-card: #7c3aed;
+    --sk-ink: #ffffff;
+    --sk-btn-line: #6d28d9;
+    --sk-btn-sh: 0 10px 22px -12px rgb(109 40 217 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.18);
+    --sk-acc: #ffffff;
+    max-width: 100%;
+}
+sakuga-button[variant='secondary'] {
+    --sk-card: #ffffff;
+    --sk-ink: #4c1d95;
+    --sk-alt-line: #d9d3ea;
+    --sk-alt-sh: 0 1px 2px rgb(24 21 37 / 0.05);
+}
+sakuga-button[variant='secondary'].sk-on-dark {
+    --sk-card: rgb(255 255 255 / 0.12);
+    --sk-ink: #ffffff;
+    --sk-alt-line: rgb(255 255 255 / 0.45);
+}
+sakuga-button.sk-light {
+    --sk-card: #ffffff;
+    --sk-ink: #4c1d95;
+    --sk-btn-line: #ffffff;
+    --sk-acc: #7c3aed;
+}
+sakuga-button.sk-danger {
+    --sk-card: #dc2626;
+    --sk-btn-line: #b91c1c;
+    --sk-btn-sh: 0 10px 22px -12px rgb(185 28 28 / 0.7);
+}
+sakuga-button::part(button) {
+    font: 650 15px/1.2 var(--font-display);
+    font-style: normal;
+    letter-spacing: -0.005em;
+    padding: 12px 22px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+}
+sakuga-button.sk-sm::part(button) {
+    font-size: 13.5px;
+    padding: 8px 14px;
+    border-radius: 10px;
+}
+sakuga-button.sk-lg::part(button) {
+    font-size: 16px;
+    padding: 14px 26px;
+}
+sakuga-button.sk-block {
+    display: block;
+    width: 100%;
+}
+sakuga-button.sk-block::part(button) {
+    width: 100%;
+}
+sakuga-button::part(button):focus-visible {
+    outline: 2.5px solid #a855f7;
+    outline-offset: 3px;
+}
+
+/* ---- Text input ---------------------------------------------------------- */
+sakuga-input {
+    --sk-input-width: 100%;
+    --sk-ink: #181525;
+    display: block;
+    width: 100%;
+}
+sakuga-input::part(input) {
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(24 21 37 / 0.04);
+    color: var(--color-ink);
+    font: 500 15px/1.4 var(--font-sans);
+    padding: 12px 14px;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+sakuga-input::part(input):hover {
+    border-color: var(--color-brand-300);
+}
+sakuga-input::part(input):focus {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 4px rgb(139 92 246 / 0.16);
+}
+sakuga-input.is-invalid::part(input) {
+    border-color: var(--color-danger);
+}
+sakuga-input.sk-search::part(input) {
+    padding-left: 40px;
+    border-radius: 999px;
+    background: var(--color-surface-2);
+}
+
+/* ---- Checkbox / radio ---------------------------------------------------- */
+sakuga-checkbox {
+    display: block;
+    width: fit-content;
+    --sk-ink: #3b2a6e;
+    --sk-sh: none;
+    color: var(--color-ink);
+    font: 500 14.5px/1.4 var(--font-sans);
+}
+sakuga-checkbox::part(box) {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border-color: var(--color-line-strong);
+}
+sakuga-checkbox::part(label) {
+    gap: 10px;
+}
+/* Creative-role chips (components/form/role-picker): a compact box inside a rounded pill. */
+sakuga-checkbox.dv-role-chip {
+    font: 600 14px/1.3 var(--font-sans);
+    color: inherit;
+}
+sakuga-checkbox.dv-role-chip::part(box) {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+}
+sakuga-checkbox.dv-role-chip::part(label) {
+    gap: 8px;
+}
+sakuga-radio {
+    --sk-ink: #3b2a6e;
+    color: var(--color-ink);
+    font: 500 14.5px/1.4 var(--font-sans);
+    display: block;
+}
+sakuga-radio::part(group) {
+    gap: 10px;
+}
+sakuga-radio.sk-inline::part(group) {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 18px;
+}
+/* Phones: inline radio groups stack so long option rows never overflow the screen. */
+@media (max-width: 639px) {
+    sakuga-radio.sk-inline::part(group) {
+        grid-auto-flow: row;
+        gap: 10px;
+    }
+}
+
+/* ---- Toggle ----------------------------------------------------------------
+   The original component is a fixed 108×54 switch whose flip is a 43-frame sprite drawn on its own canvas
+   (it exposes no size variable, and resizing ::part(switch) alone would misalign the sprite). `zoom` on the
+   host scales the switch, its sprite canvas and its hit area together, without touching toggle.js:
+   visible track ≈ 88×42 → ≈ 70×34px, while the tappable switch stays ≈ 86×43px.
+   The toggle does not draw on the global effects canvas, so nothing global is scaled. The drawing still
+   extends above the switch during the flip, so rows keep vertical room and are never overflow-clipped. */
+sakuga-toggle {
+    zoom: 0.8;
+    margin: 0 4px 0 12px;
+    flex: none;
+}
+
+/* ---- Slider -------------------------------------------------------------- */
+sakuga-slider {
+    --sk-slider-width: 100%;
+    --sk-ink: #3b2a6e;
+    display: block;
+    width: 100%;
+    margin-top: 34px;
+}
+
+/* ---- Tabs ---------------------------------------------------------------- */
+sakuga-tabs {
+    --sk-ink: #ddd6fe;
+    --sk-sh: 0 1px 2px rgb(24 21 37 / 0.04);
+    --sk-bw: 1.5px;
+    color: var(--color-ink);
+    max-width: 100%;
+}
+sakuga-tabs::part(tab) {
+    color: #4c1d95;
+    font: 600 14.5px/1.2 var(--font-sans);
+    padding: 11px 18px;
+}
+sakuga-tabs::part(tabs) {
+    border-radius: 14px;
+}
+sakuga-tabs::part(indicator) {
+    background: var(--color-brand-50);
+    border-color: var(--color-brand-300);
+}
+.sk-tabs-scroll {
+    overflow-x: auto;
+    padding: 14px 4px 6px;
+    margin: -14px -4px -6px;
+    scrollbar-width: none;
+}
+.sk-tabs-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* ---- Rating -------------------------------------------------------------- */
+sakuga-rating {
+    --sk-ink: #3b2a6e;
+    --sk-pri: #a78bfa;
+}
+
+/* ---- Progress ------------------------------------------------------------ */
+sakuga-progress {
+    --sk-progress-width: 100%;
+    --sk-ink: #3b2a6e;
+    --sk-fill: #8b5cf6;
+}
+
+/* ---- Tooltip: sits inline next to labels; the bubble springs out above ---- */
+sakuga-tooltip {
+    margin: 0 0 0 6px;
+    vertical-align: middle;
+    --sk-ink: #6d28d9;
+    --sk-bw: 1.5px;
+}
+sakuga-tooltip::part(button) {
+    width: 22px;
+    height: 22px;
+    font: 700 12px/1 var(--font-sans);
+    box-shadow: none;
+    border-color: var(--color-brand-300);
+    color: var(--color-brand-700);
+}
+sakuga-tooltip::part(tip) {
+    font: 600 13.5px/1.45 var(--font-sans);
+    color: var(--color-ink);
+    border-color: var(--color-brand-300);
+    box-shadow: 0 12px 30px -14px rgb(76 29 149 / 0.45);
+    max-width: 240px;
+}
+
+/* ---- Toast: fixed position is ours; the component keeps its own motion ---- */
+sakuga-toast.dv-toast {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 60;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+sakuga-toast.dv-toast::part(toast) {
+    width: min(380px, calc(100vw - 32px));
+    white-space: normal;
+    pointer-events: auto;
+    border-color: var(--color-brand-300);
+    box-shadow: 0 18px 40px -18px rgb(76 29 149 / 0.5);
+    font: 600 14.5px/1.4 var(--font-sans);
+    color: var(--color-ink);
+}
+@media (max-width: 1023px) {
+    sakuga-toast.dv-toast {
+        left: 16px;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Base + component classes
+|--------------------------------------------------------------------------
+*/
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+        scroll-behavior: smooth;
+    }
+    body {
+        background: var(--color-canvas);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.02em;
+    }
+    :focus-visible {
+        outline: 2.5px solid var(--color-brand-500);
+        outline-offset: 2px;
+    }
+    [x-cloak] {
+        display: none !important;
+    }
+    ::selection {
+        background: var(--color-brand-200);
+        color: var(--color-brand-950);
+    }
+}
+
+@layer components {
+    .container-dv {
+        width: 100%;
+        max-width: 1240px;
+        margin-inline: auto;
+        padding-inline: 16px;
+    }
+    @media (min-width: 640px) {
+        .container-dv {
+            padding-inline: 24px;
+        }
+    }
+    @media (min-width: 1024px) {
+        .container-dv {
+            padding-inline: 32px;
+        }
+    }
+
+    .card {
+        background: var(--color-surface);
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-soft);
+    }
+    .card-hover {
+        transition:
+            transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+            box-shadow 0.25s,
+            border-color 0.25s;
+    }
+    .card-hover:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lift);
+        border-color: var(--color-brand-200);
+    }
+
+    /* Plain anchors/buttons styled to match (for navigation links and low-emphasis actions). */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: var(--radius-btn);
+        padding: 10px 18px;
+        font: 600 14.5px/1.2 var(--font-display);
+        transition:
+            background-color 0.15s,
+            border-color 0.15s,
+            color 0.15s,
+            box-shadow 0.15s;
+        white-space: nowrap;
+    }
+    .btn-primary {
+        background: var(--color-brand-600);
+        color: #fff;
+        box-shadow: 0 10px 22px -12px rgb(109 40 217 / 0.75);
+    }
+    .btn-primary:hover {
+        background: var(--color-brand-700);
+    }
+    .btn-outline {
+        border: 1.5px solid var(--color-line-strong);
+        background: #fff;
+        color: var(--color-brand-900);
+    }
+    .btn-outline:hover {
+        border-color: var(--color-brand-300);
+        background: var(--color-brand-50);
+    }
+    .btn-ghost {
+        color: var(--color-ink-2);
+    }
+    .btn-ghost:hover {
+        background: var(--color-brand-50);
+        color: var(--color-brand-700);
+    }
+    .btn-sm {
+        padding: 7px 12px;
+        font-size: 13.5px;
+        border-radius: 10px;
+    }
+    .btn-danger {
+        background: #dc2626;
+        color: #fff;
+        box-shadow: 0 10px 22px -12px rgb(185 28 28 / 0.7);
+    }
+    .btn-danger:hover {
+        background: #b91c1c;
+    }
+    .btn-danger-ghost {
+        color: var(--color-danger-ink);
+    }
+    .btn-danger-ghost:hover {
+        background: #fef2f2;
+    }
+    .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        color: var(--color-ink-2);
+        transition:
+            background-color 0.15s,
+            color 0.15s;
+    }
+    .icon-btn:hover {
+        background: var(--color-brand-50);
+        color: var(--color-brand-700);
+    }
+
+    /* Native form controls (textarea, select, number, date, file) styled like sakuga-input. */
+    .field-label {
+        display: flex;
+        align-items: center;
+        min-height: 22px; /* labels with and without a tooltip button line up side by side */
+        gap: 2px;
+        margin-bottom: 8px;
+        font: 600 14px/1.3 var(--font-sans);
+        color: var(--color-ink);
+    }
+    .field-hint {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--color-ink-2);
+    }
+    .field-error {
+        margin-top: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-danger-ink);
+    }
+    .field-error:empty {
+        display: none;
+    }
+    .control {
+        width: 100%;
+        border: 1.5px solid var(--color-line-strong);
+        border-radius: 12px;
+        background: #fff;
+        padding: 12px 14px;
+        font: 500 15px/1.5 var(--font-sans);
+        color: var(--color-ink);
+        box-shadow: 0 1px 2px rgb(24 21 37 / 0.04);
+        transition:
+            border-color 0.15s,
+            box-shadow 0.15s;
+    }
+    .control::placeholder {
+        color: var(--color-ink-3);
+    }
+    .control:hover {
+        border-color: var(--color-brand-300);
+    }
+    .control:focus {
+        outline: none;
+        border-color: var(--color-brand-500);
+        box-shadow: 0 0 0 4px rgb(139 92 246 / 0.16);
+    }
+    .control[aria-invalid='true'] {
+        border-color: var(--color-danger);
+    }
+    select.control {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b647d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+        padding-right: 40px;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font: 600 12px/1.5 var(--font-sans);
+        white-space: nowrap;
+    }
+    .badge-brand {
+        background: var(--color-brand-100);
+        color: var(--color-brand-800);
+    }
+    .badge-solid {
+        background: var(--color-brand-600);
+        color: #fff;
+    }
+    .badge-neutral {
+        background: var(--color-surface-2);
+        color: var(--color-ink-2);
+        border: 1px solid var(--color-line);
+    }
+    .badge-success {
+        background: #ecfdf5;
+        color: var(--color-success-ink);
+    }
+    .badge-warning {
+        background: #fffbeb;
+        color: var(--color-warning-ink);
+    }
+    .badge-danger {
+        background: #fef2f2;
+        color: var(--color-danger-ink);
+    }
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font: 500 13px/1.3 var(--font-sans);
+        background: #fff;
+        border: 1px solid var(--color-line);
+        color: var(--color-brand-900);
+    }
+
+    /* Section heading with the purple bar from the reference design. */
+    .section-title {
+        position: relative;
+        padding-left: 14px;
+        font: 700 clamp(1.2rem, 1rem + 0.6vw, 1.5rem) / 1.2 var(--font-display);
+        letter-spacing: -0.02em;
+        color: var(--color-ink);
+    }
+    .section-title::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.15em;
+        bottom: 0.15em;
+        width: 4px;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #a78bfa, #7c3aed);
+    }
+    .link-arrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 600 14px/1 var(--font-sans);
+        color: var(--color-brand-700);
+    }
+    .link-arrow:hover {
+        color: var(--color-brand-900);
+    }
+    .link-arrow svg {
+        transition: transform 0.2s;
+    }
+    .link-arrow:hover svg {
+        transform: translateX(3px);
+    }
+
+    .text-gradient {
+        background: linear-gradient(120deg, #a78bfa 0%, #8b5cf6 40%, #6d28d9 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .eyebrow {
+        font: 600 12px/1.2 var(--font-sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--color-ink-2);
+    }
+
+    /* Image frames: soft zoom on hover inside cards. */
+    .media-frame {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--color-brand-100), var(--color-brand-50));
+    }
+    .media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .group:hover .media-frame img {
+        transform: scale(1.045);
+    }
+
+    .skeleton {
+        background: linear-gradient(90deg, #f1eef8 25%, #f8f6fc 50%, #f1eef8 75%);
+        background-size: 200% 100%;
+        animation: skeleton 1.4s infinite linear;
+        border-radius: 12px;
+    }
+
+    .nav-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 4px;
+        font: 600 14.5px/1 var(--font-sans);
+        color: var(--color-ink-2);
+        transition: color 0.15s;
+    }
+    .nav-link:hover,
+    .nav-link[aria-current='page'] {
+        color: var(--color-brand-700);
+    }
+    .nav-link[aria-current='page']::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        bottom: -2px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--color-brand-500);
+    }
+
+    .side-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font: 600 14.5px/1.2 var(--font-sans);
+        color: var(--color-ink-2);
+        transition:
+            background-color 0.15s,
+            color 0.15s;
+    }
+    .side-link:hover {
+        background: var(--color-surface-2);
+        color: var(--color-ink);
+    }
+    .side-link[aria-current='page'] {
+        background: var(--color-brand-100);
+        color: var(--color-brand-700);
+    }
+
+    .prose-dv {
+        color: var(--color-ink);
+        line-height: 1.7;
+    }
+    .prose-dv p + p {
+        margin-top: 1em;
+    }
+    .prose-dv h2 {
+        margin-top: 1.8em;
+        margin-bottom: 0.6em;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    .prose-dv ul {
+        list-style: disc;
+        padding-left: 1.3em;
+        margin-top: 0.6em;
+    }
+    .prose-dv li + li {
+        margin-top: 0.35em;
+    }
+    .prose-dv a {
+        color: var(--color-brand-700);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+@keyframes skeleton {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+/* Page wrapper (layouts/base). Sakuga back-layer canvases extend 160px beyond their control by design.
+   Clipping horizontally HERE — not on <body>, whose overflow propagates to the viewport — stops them from
+   widening the mobile layout viewport (which made phones render the page zoomed out). `clip` creates no
+   scroll container, so sticky headers keep working; only what lies outside the screen is cut. The fixed
+   front effects canvas is appended to <body>, outside this wrapper, and is never clipped. */
+.dv-page {
+    overflow-x: clip;
+}
+
+/* Decorative hero geometry (pure CSS/SVG — never interactive). */
+.hero-surface {
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(1200px 520px at 78% -10%, rgb(196 181 253 / 0.55), transparent 60%),
+        radial-gradient(700px 420px at 10% 0%, rgb(237 233 254 / 0.9), transparent 70%),
+        linear-gradient(180deg, #faf8ff 0%, #f5f3ff 100%);
+}
+.decor {
+    pointer-events: none;
+    user-select: none;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Messaging: image grids inside messages and the per-message reaction button
+|--------------------------------------------------------------------------
+*/
+.dv-media {
+    display: grid;
+    gap: 4px;
+    width: min(280px, 64vw);
+}
+.dv-media:not([data-count='1']) {
+    grid-template-columns: 1fr 1fr;
+}
+.dv-media[data-count='1'] .dv-media-item {
+    aspect-ratio: var(--dv-ar, 4 / 3);
+    max-height: 360px;
+}
+.dv-media:not([data-count='1']) .dv-media-item {
+    aspect-ratio: 1;
+}
+.dv-media[data-count='3'] .dv-media-item:first-child {
+    grid-column: span 2;
+    aspect-ratio: 2 / 1;
+}
+.dv-media-item img {
+    width: 100%;
+    height: 100%;
+}
+
+/* Revealed on hover / keyboard focus; always visible (softly) on touch screens, where there is no hover. */
+.dv-react-trigger {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+.dv-msg:hover .dv-react-trigger,
+.dv-msg:focus-within .dv-react-trigger,
+.dv-react-trigger[aria-expanded='true'] {
+    opacity: 1;
+}
+@media (hover: none) {
+    .dv-react-trigger {
+        opacity: 0.6;
+    }
+}
+
+.dv-composer-input {
+    overflow-y: auto;
+    line-height: 1.45;
+}
+
+/*
+|--------------------------------------------------------------------------
+| App shell (layouts/app only — never the landing, auth or public pages)
+|--------------------------------------------------------------------------
+*/
+
+/* Page-to-page transition. Navigations stay ordinary page loads; layouts/app opts its pages into a
+   cross-document view transition, so the browser keeps the previous page on screen until the next one has
+   rendered (no blank frame), then fades the content in. The sidebar, top bar and mobile bottom bar are
+   captured on their own and swap instantly — they never fade, slide or move. Only the content area eases in
+   (opacity + a 6px rise), drawn over the previous page's content so there is no dip to an empty canvas. */
+.dv-app .dv-shell-sidebar {
+    view-transition-name: dv-sidebar;
+}
+.dv-app .dv-shell-topbar {
+    view-transition-name: dv-topbar;
+}
+.dv-app .dv-shell-bottomnav {
+    view-transition-name: dv-bottomnav;
+}
+::view-transition-group(dv-sidebar),
+::view-transition-group(dv-topbar),
+::view-transition-group(dv-bottomnav),
+::view-transition-new(dv-sidebar),
+::view-transition-new(dv-topbar),
+::view-transition-new(dv-bottomnav) {
+    animation: none;
+}
+::view-transition-old(dv-sidebar),
+::view-transition-old(dv-topbar),
+::view-transition-old(dv-bottomnav) {
+    display: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+    mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+    animation: dv-shell-leave 120ms linear both;
+}
+::view-transition-new(root) {
+    animation: dv-shell-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes dv-shell-leave {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes dv-shell-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+@media (max-width: 1023px) {
+    ::view-transition-new(root) {
+        animation-duration: 160ms;
+    }
+}
+html.dv-reduce-motion::view-transition-group(*),
+html.dv-reduce-motion::view-transition-old(*),
+html.dv-reduce-motion::view-transition-new(*) {
+    animation: none !important;
+}
+
+/* Sakuga elements before their original script registers them. The scripts load at the end of <body>, so the
+   browser can paint once with the raw tags, which have none of the final size (inputs 0px tall, tabs as a
+   stacked list, buttons as bare text) — everything below then jumped when they upgraded. These boxes match
+   the upgraded sizes and look, so the swap is invisible. Nothing here applies once an element is :defined,
+   and nothing touches the component files. */
+.dv-app sakuga-button:not(:defined) {
+    display: inline-flex;
+    box-sizing: border-box;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    padding: 0 26px;
+    border: 1px solid var(--sk-btn-line);
+    border-radius: 12px;
+    background: var(--sk-card);
+    box-shadow: var(--sk-btn-sh);
+    color: var(--sk-ink);
+    font: 650 15px/1.2 var(--font-display);
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+}
+.dv-app sakuga-button[variant='secondary']:not(:defined) {
+    padding: 0 22px;
+    border-color: var(--sk-alt-line);
+    box-shadow: var(--sk-alt-sh);
+}
+.dv-app sakuga-button.sk-sm:not(:defined) {
+    min-height: 36px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+}
+.dv-app sakuga-button[variant='secondary'].sk-sm:not(:defined) {
+    min-height: 34px;
+    padding: 0 14px;
+}
+.dv-app sakuga-button.sk-lg:not(:defined) {
+    min-height: 48px;
+    padding: 0 27px;
+    font-size: 16px;
+}
+.dv-app sakuga-button.sk-block:not(:defined) {
+    display: flex;
+    width: 100%;
+}
+.dv-app sakuga-input:not(:defined) {
+    box-sizing: border-box;
+    height: 47px;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(24 21 37 / 0.04);
+}
+.dv-app sakuga-input:not(:defined)::before {
+    content: attr(placeholder);
+    display: block;
+    overflow: hidden;
+    padding: 12px 14px;
+    color: var(--sk-dim);
+    font: 500 15px/1.4 var(--font-sans);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.dv-app sakuga-input[value]:not([value='']):not(:defined)::before {
+    content: attr(value);
+    color: var(--color-ink);
+}
+.dv-app sakuga-input[type='password'][value]:not([value='']):not(:defined)::before {
+    content: '';
+}
+.dv-app sakuga-input.sk-search:not(:defined) {
+    border-radius: 999px;
+    background: var(--color-surface-2);
+}
+.dv-app sakuga-input.sk-search:not(:defined)::before {
+    padding-left: 40px;
+}
+.dv-app sakuga-checkbox:not(:defined) {
+    display: flex;
+    min-height: 26px;
+    align-items: center;
+}
+.dv-app sakuga-checkbox:not(:defined)::before {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    margin-right: 10px;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 8px;
+    background: #fff;
+}
+.dv-app sakuga-checkbox[checked]:not(:defined)::before {
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M6 13.5l4.5 4.5L20 8' fill='none' stroke='%236d28d9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+.dv-app sakuga-checkbox.dv-role-chip:not(:defined) {
+    min-height: 22px;
+}
+.dv-app sakuga-checkbox.dv-role-chip:not(:defined)::before {
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    border-radius: 999px;
+}
+.dv-app sakuga-radio:not(:defined) {
+    display: grid;
+    gap: 10px;
+}
+.dv-app sakuga-radio.sk-inline:not(:defined) {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 18px;
+}
+@media (max-width: 639px) {
+    .dv-app sakuga-radio.sk-inline:not(:defined) {
+        grid-auto-flow: row;
+        gap: 10px;
+    }
+}
+.dv-app sakuga-radio:not(:defined) > option {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    padding: 0;
+    white-space: normal;
+}
+.dv-app sakuga-radio:not(:defined) > option::before {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin-right: 12px;
+    border: 1.5px solid var(--sk-ink);
+    border-radius: 50%;
+    background: #fff;
+}
+.dv-app sakuga-radio:not(:defined) > option[selected]::before {
+    background: radial-gradient(circle, var(--sk-pri) 0 9px, #fff 9.5px);
+}
+/* Radio and tabs are the two components that build themselves from their <option>s, so they wait for
+   DOMContentLoaded before drawing; between registering and drawing they are :defined but empty (0px). Their
+   final height is held until layouts/app marks the document ready in that same task. */
+html:not(.dv-sk-ready) .dv-app sakuga-radio:defined {
+    min-height: calc(var(--dv-sk-rows, 1) * 32px + (var(--dv-sk-rows, 1) - 1) * 10px);
+}
+@media (min-width: 640px) {
+    html:not(.dv-sk-ready) .dv-app sakuga-radio.sk-inline:defined {
+        min-height: 32px;
+    }
+}
+html:not(.dv-sk-ready) .dv-app sakuga-tabs:defined {
+    display: inline-block;
+    min-height: 41.4px;
+    vertical-align: middle;
+}
+.dv-app sakuga-tabs:not(:defined) {
+    display: inline-flex;
+    box-sizing: border-box;
+    border: 1.5px solid var(--sk-ink);
+    border-radius: 14px;
+    background: #fff;
+    vertical-align: middle;
+}
+.dv-app sakuga-tabs:not(:defined) > option {
+    display: block;
+    padding: 11px 18px;
+    color: #4c1d95;
+    font: 600 14.5px/1.2 var(--font-sans);
+    white-space: nowrap;
+}
+.dv-app sakuga-slider:not(:defined) {
+    height: 46px;
+}
+.dv-app sakuga-toggle:not(:defined) {
+    display: inline-block;
+    width: 108px;
+    height: 54px;
+    vertical-align: middle;
+}
+.dv-app sakuga-tooltip:not(:defined) {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--color-brand-300);
+    border-radius: 50%;
+    vertical-align: middle;
+}
+.dv-app sakuga-tooltip:not(:defined)::before {
+    content: '?';
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: var(--color-brand-700);
+    font: 700 12px/1 var(--font-sans);
+}
+
+/* Respect reduced motion everywhere (Sakuga already drops its own effects). */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+html.dv-reduce-motion *,
+html.dv-reduce-motion *::before,
+html.dv-reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}

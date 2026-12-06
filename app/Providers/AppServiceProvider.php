@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Providers;
+
+use App\Support\Sakuga;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\ViewErrorBag;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        // One tracker per request: which Sakuga components the rendered page uses.
+        $this->app->scoped(Sakuga::class);
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Paginator::defaultView('components.ui.pagination');
+
+        // Error pages (e.g. a 404 for an unknown URL) render without the web middleware that normally shares
+        // $errors; form components in the layout still read it. ShareErrorsFromSession overrides this when it runs.
+        View::share('errors', new ViewErrorBag);
+
+        /*
+         * Case-insensitive "contains" search that treats % and _ in user input literally.
+         * An explicit ESCAPE clause is required: SQLite has no default LIKE escape character.
+         */
+        Builder::macro('whereContains', function (string $column, string $term, string $boolean = 'and') {
+            /** @var Builder $this */
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+            return $this->whereRaw('lower('.$this->getGrammar()->wrap($column).') like ? escape \'!\'', [mb_strtolower($pattern)], $boolean);
+        });
+
+        Builder::macro('orWhereContains', function (string $column, string $term) {
+            /** @var Builder $this */
+            return $this->whereContains($column, $term, 'or');
+        });
+
+        Blade::directive('sakuga', function (string $expression) {
+            return "<?php echo app(\\App\\Support\\Sakuga::class)->use({$expression}); ?>";
+        });
+
+        RateLimiter::for('uploads', function (Request $request) {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('messages', function (Request $request) {
+            return Limit::perMinute(40)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('actions', function (Request $request) {
+            return Limit::perMinute(90)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('contact', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+    }
+}

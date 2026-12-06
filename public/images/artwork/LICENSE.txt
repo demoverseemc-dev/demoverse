@@ -1,0 +1,14 @@
+DEMOVERSE demo artwork
+=======================
+
+Every image in public/images/artwork, public/images/avatars and public/images/covers is an
+original work created for this project. The files are generated procedurally and
+deterministically by `php artisan demoverse:generate-artwork`
+(app/Console/Commands/GenerateArtwork.php and app/Console/Commands/Artwork/*).
+
+No third-party artwork, stock imagery, photographs, fonts or traced material were used.
+Any resemblance to existing artwork is coincidental.
+
+These images are licensed together with, and under the same terms as, this project's
+source code. They are demonstration content for seeded demo accounts (users.is_demo = true)
+and may be regenerated at any time.

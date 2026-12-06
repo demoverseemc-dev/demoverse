@@ -1,0 +1,779 @@
+/*
+|--------------------------------------------------------------------------
+| DEMOVERSE — public landing page only
+|--------------------------------------------------------------------------
+| Loaded exclusively by resources/views/components/layouts/landing.blade.php.
+| ZZZ-inspired directional section slides + outgoing route transition.
+| Uses the design tokens defined in app.css (CSS custom properties).
+*/
+
+/*
+ * Motion system (section changes):
+ *   1. main content  — outgoing exits in --dv-out (220ms), incoming enters in --dv-in (460ms), 60ms overlap
+ *   2. heading       — +30ms
+ *   3. supporting    — +70ms
+ *   4. cards         — +110ms, then 45ms apart
+ *   5. accent sweep  — one thin purple streak, --dv-accent (340ms)
+ * --dv-dur is the full window landing.js waits for before cleaning up.
+ */
+.dv-landing-body {
+    --dv-out: 220ms;
+    --dv-in: 460ms;
+    --dv-overlap: 60ms;
+    --dv-accent: 340ms;
+    --dv-dur: 620ms;
+    --dv-exit-dur: 460ms;
+    --dv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dv-ease-out: cubic-bezier(0.3, 0, 0.7, 1);
+    /* A touch of Sakuga spring for small UI (tab indicator, dots): settles with a slight overshoot. */
+    --dv-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+    --dv-move: 28px;
+    --dv-dir: 1;
+    /* Route-exit transition (unchanged values). */
+    --dv-exit-ease: cubic-bezier(0.22, 0.9, 0.24, 1);
+    --dv-exit-shift: 7%;
+}
+@media (max-width: 767px) {
+    .dv-landing-body {
+        --dv-out: 160ms;
+        --dv-in: 320ms;
+        --dv-overlap: 40ms;
+        --dv-accent: 260ms;
+        --dv-dur: 420ms;
+        --dv-exit-dur: 320ms;
+        --dv-exit-shift: 12%;
+        --dv-move: 18px;
+    }
+}
+
+/* ---------------------------------------------------------------- navbar */
+.dv-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: #fff;
+    border-bottom: 1px solid transparent;
+    transition:
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+.dv-nav[data-scrolled] {
+    border-bottom-color: var(--color-line);
+    box-shadow: 0 12px 32px -24px rgb(76 29 149 / 0.5);
+}
+
+.dv-tabs {
+    position: relative;
+    display: none;
+    margin-inline: auto;
+    align-items: center;
+    gap: 2px;
+    list-style: none;
+    padding: 0;
+}
+@media (min-width: 1024px) {
+    .dv-tabs {
+        display: flex;
+    }
+}
+.dv-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font: 600 14.5px/1 var(--font-sans);
+    color: var(--color-ink-2);
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+.dv-tab__num {
+    font: 800 11px/1 var(--font-display);
+    letter-spacing: 0.08em;
+    color: var(--color-ink-3);
+    transition: color 0.2s ease;
+}
+.dv-tab:hover {
+    color: var(--color-brand-700);
+    background: var(--color-brand-50);
+}
+.dv-tab:hover .dv-tab__num,
+.dv-tab[aria-current] .dv-tab__num {
+    color: var(--color-brand-500);
+}
+.dv-tab[aria-current] {
+    color: var(--color-brand-700);
+}
+/* Skewed bar that slides to the active tab (position set by landing.js). */
+.dv-tabs__indicator {
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    height: 3px;
+    width: var(--ind-w, 0px);
+    border-radius: 2px;
+    background: linear-gradient(90deg, #a78bfa, #7c3aed);
+    transform: translateX(var(--ind-x, 0px)) skewX(-24deg);
+    transition:
+        transform 520ms var(--dv-spring),
+        width 520ms var(--dv-spring);
+    pointer-events: none;
+}
+/* Small press feedback on the numbered tabs. */
+.dv-tab:active {
+    transform: scale(0.96);
+}
+.dv-tab {
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.18s var(--dv-spring);
+}
+
+.dv-drawer-link {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-radius: 12px;
+    padding: 12px;
+    font: 600 15px/1.2 var(--font-sans);
+    color: var(--color-ink-2);
+}
+.dv-drawer-link__num {
+    font: 800 12px/1 var(--font-display);
+    letter-spacing: 0.08em;
+    color: var(--color-ink-3);
+}
+.dv-drawer-link:hover,
+.dv-drawer-link[aria-current] {
+    background: var(--color-brand-100);
+    color: var(--color-brand-700);
+}
+.dv-drawer-link[aria-current] .dv-drawer-link__num {
+    color: var(--color-brand-500);
+}
+
+/* ----------------------------------------------------------------- stage */
+.dv-stage {
+    position: relative;
+    /* Slides travel sideways; clip only horizontally so Sakuga effects can still rise above buttons. */
+    overflow-x: clip;
+}
+
+/* With JS, only the current section is shown (chosen before first paint by the layout's inline script). */
+html.dv-landing-js .dv-slide {
+    display: none;
+}
+html.dv-landing-js[data-section='home'] .dv-slide[data-slide='home'],
+html.dv-landing-js[data-section='explore'] .dv-slide[data-slide='explore'],
+html.dv-landing-js[data-section='projects'] .dv-slide[data-slide='projects'],
+html.dv-landing-js[data-section='artists'] .dv-slide[data-slide='artists'],
+html.dv-landing-js[data-section='commissions'] .dv-slide[data-slide='commissions'],
+html.dv-landing-js .dv-slide.is-leaving {
+    display: block;
+}
+html.dv-landing-js .dv-slide.is-leaving {
+    position: absolute;
+    inset: 0 0 auto 0;
+    pointer-events: none;
+}
+/* Pre-paint (see landing.js): a hidden section is laid out and painted once, behind the page and practically
+   invisible, so its artwork is rasterized before the first real transition. */
+html.dv-landing-js .dv-slide.is-prepainting {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: -1;
+    opacity: 0.001;
+    pointer-events: none;
+}
+
+.dv-slide--panel {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(180deg, #ffffff 0%, var(--color-lavender) 100%);
+}
+@media (min-width: 1024px) {
+    .dv-slide--panel {
+        min-height: calc(100svh - 72px - 64px);
+    }
+}
+/* Layered diagonal geometry behind each panel (desktop/tablet only — reduced on phones). */
+.dv-slide--panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        linear-gradient(112deg, transparent 64%, rgb(196 181 253 / 0.22) 64%, rgb(196 181 253 / 0.22) 72%, transparent 72%),
+        linear-gradient(112deg, transparent 75%, rgb(167 139 250 / 0.16) 75%, rgb(167 139 250 / 0.16) 78%, transparent 78%),
+        linear-gradient(112deg, transparent 81%, rgb(139 92 246 / 0.1) 81%, rgb(139 92 246 / 0.1) 82%, transparent 82%);
+}
+@media (max-width: 767px) {
+    .dv-slide--panel::before {
+        background: linear-gradient(112deg, transparent 78%, rgb(196 181 253 / 0.2) 78%, rgb(196 181 253 / 0.2) 86%, transparent 86%);
+    }
+}
+
+/* Section header (ZZZ-style outlined index number). */
+.dv-section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+@media (min-width: 768px) {
+    .dv-section-head {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+}
+.dv-section-head__meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.dv-section-head__num {
+    font: 800 46px/0.9 var(--font-display);
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--color-brand-400);
+}
+.dv-section-head__rule {
+    width: 48px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #a78bfa, #7c3aed);
+    transform: skewX(-24deg);
+}
+
+/* --------------------------------------------------- directional slides */
+/* --dv-dir is 1 when moving forward (01 → 05) and -1 when moving backward; set on .dv-stage by landing.js.
+   Transforms and opacity only. The outgoing section is taken out of flow (absolute) and the stage height
+   eases between the two sections, so nothing below the stage jumps. */
+
+/* 1. Main content: a short, gentle exit; the entrance overlaps it slightly so there is never a blank frame. */
+.dv-slide.is-leaving {
+    animation: dv-out var(--dv-out) var(--dv-ease-out) both;
+}
+.dv-slide.is-entering {
+    animation: dv-in var(--dv-in) var(--dv-ease) var(--dv-overlap) both;
+}
+
+/* 2–3. Heading, then supporting content (small offsets, no skew). */
+.dv-slide.is-entering [data-anim] {
+    animation: dv-rise var(--dv-in) var(--dv-ease) both;
+}
+.dv-slide.is-entering [data-anim='1'] {
+    animation-delay: calc(var(--dv-overlap) + 20ms);
+}
+.dv-slide.is-entering [data-anim='2'] {
+    animation-delay: calc(var(--dv-overlap) + 30ms);
+}
+.dv-slide.is-entering [data-anim='3'] {
+    animation-delay: calc(var(--dv-overlap) + 70ms);
+}
+.dv-slide.is-entering [data-anim='4'] {
+    animation-delay: calc(var(--dv-overlap) + 110ms);
+}
+
+/* 4. Cards follow one another (--i is set by landing.js). */
+.dv-slide.is-entering [data-stagger] > * {
+    animation: dv-card var(--dv-in) var(--dv-ease) both;
+    animation-delay: calc(var(--dv-overlap) + 110ms + var(--i, 0) * 45ms);
+}
+
+.dv-stage.is-resizing {
+    /* Only while the height eases between sections: keep the incoming content from overhanging the controls
+       below. Sakuga effects draw on the global fixed canvas and are not affected. */
+    overflow: clip;
+    /* Symmetric ease-in-out: tall height changes start and end softly instead of jumping at the start. */
+    transition: height var(--dv-in) cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+@keyframes dv-out {
+    /* Fade completes early so the outgoing and incoming text never ghost over each other. */
+    75% {
+        opacity: 0;
+    }
+    to {
+        transform: translate3d(calc(var(--dv-dir) * -1 * var(--dv-move)), 0, 0);
+        opacity: 0;
+    }
+}
+@keyframes dv-in {
+    from {
+        transform: translate3d(calc(var(--dv-dir) * var(--dv-move) * 1.6), 0, 0);
+        opacity: 0;
+    }
+}
+@keyframes dv-rise {
+    from {
+        transform: translate3d(calc(var(--dv-dir) * 20px), 0, 0);
+        opacity: 0;
+    }
+}
+@keyframes dv-card {
+    from {
+        transform: translate3d(calc(var(--dv-dir) * 18px), 10px, 0);
+        opacity: 0;
+    }
+}
+
+/* 5. Accent: one soft glow band and two thin purple lines that cross once and fade out (forward: right → left).
+   Never more than a faint tint over the content, and gone as soon as the sweep ends. */
+.dv-wipe {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+}
+.dv-stage.is-animating .dv-wipe {
+    display: block;
+}
+.dv-wipe__panel {
+    position: absolute;
+    top: -15%;
+    bottom: -15%;
+    left: 50%;
+    opacity: 0;
+    transform: translate3d(calc(var(--dv-dir) * 55vw), 0, 0) skewX(-18deg);
+    will-change: transform, opacity;
+}
+.dv-wipe__panel--1 {
+    width: min(18vw, 220px);
+    margin-left: calc(min(18vw, 220px) / -2);
+    background: linear-gradient(90deg, transparent, rgb(196 181 253 / 0.28), transparent);
+}
+.dv-wipe__panel--2 {
+    width: 3px;
+    background: linear-gradient(180deg, transparent, #8b5cf6 30%, #7c3aed 70%, transparent);
+}
+.dv-wipe__panel--3 {
+    width: 1.5px;
+    margin-left: 16px;
+    background: linear-gradient(180deg, transparent, #a78bfa 40%, transparent);
+}
+.dv-stage.is-animating .dv-wipe__panel {
+    animation: dv-accent var(--dv-accent) var(--dv-ease) 40ms both;
+}
+.dv-stage.is-animating .dv-wipe__panel--2 {
+    animation-delay: 60ms;
+}
+.dv-stage.is-animating .dv-wipe__panel--3 {
+    animation-delay: 90ms;
+}
+@keyframes dv-accent {
+    0% {
+        transform: translate3d(calc(var(--dv-dir) * 55vw), 0, 0) skewX(-18deg);
+        opacity: 0;
+    }
+    20%,
+    75% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate3d(calc(var(--dv-dir) * -55vw), 0, 0) skewX(-18deg);
+        opacity: 0;
+    }
+}
+@media (max-width: 767px) {
+    .dv-wipe__panel--1,
+    .dv-wipe__panel--3 {
+        display: none;
+    }
+}
+
+/* ------------------------------------------------------------------ hero */
+/* Headline lines rise out of a mask (first load, and whenever Home is entered). */
+.dv-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+}
+.dv-line > span {
+    display: inline-block;
+}
+.dv-slide[data-slide='home'].is-revealing .dv-line > span,
+.dv-slide[data-slide='home'].is-entering .dv-line > span {
+    animation: dv-line-up 760ms var(--dv-ease) both;
+    animation-delay: calc(var(--dv-overlap) + 0ms);
+}
+.dv-slide[data-slide='home'].is-revealing .dv-line + .dv-line > span,
+.dv-slide[data-slide='home'].is-entering .dv-line + .dv-line > span {
+    animation-delay: calc(var(--dv-overlap) + 90ms);
+}
+.dv-slide[data-slide='home'].is-revealing [data-anim]:not(h1) {
+    animation: dv-fade-up 640ms var(--dv-ease) both;
+}
+.dv-slide[data-slide='home'].is-revealing [data-anim='1'] {
+    animation-delay: 0ms;
+}
+.dv-slide[data-slide='home'].is-revealing [data-anim='3'] {
+    animation-delay: 260ms;
+}
+.dv-slide[data-slide='home'].is-revealing [data-anim='4'] {
+    animation-delay: 380ms;
+}
+@keyframes dv-line-up {
+    from {
+        transform: translate3d(0, 105%, 0);
+    }
+}
+@keyframes dv-fade-up {
+    from {
+        transform: translate3d(0, 14px, 0);
+        opacity: 0;
+    }
+}
+
+/* Gentle scroll parallax on the hero artwork (offset set by landing.js). */
+[data-parallax] {
+    will-change: transform;
+}
+
+/* Subtle floating geometric accents (desktop/tablet only). */
+.dv-float {
+    position: absolute;
+    pointer-events: none;
+    color: var(--color-brand-400);
+    opacity: 0.5;
+    animation: dv-float 8s ease-in-out infinite alternate;
+}
+.dv-float--2 {
+    opacity: 0.35;
+    animation-duration: 10s;
+    animation-delay: -3s;
+}
+.dv-float--3 {
+    opacity: 0.4;
+    animation-duration: 12s;
+    animation-delay: -6s;
+}
+@keyframes dv-float {
+    from {
+        transform: translate3d(0, -6px, 0) rotate(-6deg);
+    }
+    to {
+        transform: translate3d(0, 8px, 0) rotate(6deg);
+    }
+}
+@media (max-width: 767px) {
+    .dv-float {
+        display: none;
+    }
+}
+
+/* --------------------------------------------------------- explore tiles */
+[data-slide='explore'] [data-stagger] a {
+    transition:
+        transform 0.22s var(--dv-spring),
+        box-shadow 0.22s ease;
+}
+[data-slide='explore'] [data-stagger] a:active {
+    transform: scale(0.97);
+}
+/* Selection feedback when a category is chosen (just before the page transition). */
+[data-slide='explore'] [data-stagger] a.is-selected {
+    transform: scale(0.98);
+    box-shadow:
+        0 0 0 3px var(--color-brand-300),
+        var(--shadow-lift);
+}
+
+/* ------------------------------------------------- projects carousel (< lg) */
+.dv-carousel__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    gap: 16px;
+    margin: -12px -16px -18px;
+    padding: 12px 16px 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+.dv-carousel__track::-webkit-scrollbar {
+    display: none;
+}
+.dv-carousel__track > * {
+    scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+    .dv-carousel__track {
+        grid-auto-columns: calc(50% - 8px);
+        margin-inline: -24px;
+        padding-inline: 24px;
+        scroll-padding-inline: 24px;
+    }
+}
+.dv-carousel__controls {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.dv-carousel__controls[hidden] {
+    display: none;
+}
+.dv-carousel__btn {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--color-brand-800);
+    transition:
+        transform 0.18s var(--dv-spring),
+        background-color 0.2s ease,
+        opacity 0.2s ease;
+}
+.dv-carousel__btn:hover {
+    background: var(--color-brand-50);
+}
+.dv-carousel__btn:active {
+    transform: scale(0.94);
+}
+.dv-carousel__btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.dv-carousel__status {
+    font: 600 13px/1 var(--font-sans);
+    color: var(--color-ink-2);
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s var(--dv-ease);
+}
+.dv-carousel__status.is-updating {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+}
+@media (max-width: 1023px) {
+    /* Cards that are not fully in view are softened, and sharpen as they glide in. */
+    .dv-carousel__track > * .media-frame img {
+        transition:
+            opacity 0.5s var(--dv-ease),
+            transform 0.6s var(--dv-ease);
+    }
+    .dv-carousel__track > *:not(.is-in-view) .media-frame img {
+        opacity: 0.72;
+        transform: scale(1.04);
+    }
+}
+@media (min-width: 1024px) {
+    .dv-carousel__track {
+        grid-auto-flow: row;
+        grid-auto-columns: auto;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+    .dv-carousel__controls {
+        display: none;
+    }
+}
+
+/* ------------------------------------------------------------- artists */
+/* Portrait and portfolio previews settle in after their card, instead of popping. */
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .media-frame,
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .ring-4 {
+    animation: dv-pop 440ms var(--dv-ease) both;
+    animation-delay: calc(var(--dv-overlap) + 170ms + var(--i, 0) * 45ms);
+}
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .grid > :nth-child(2) .media-frame,
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .grid > .media-frame:nth-child(2) {
+    animation-delay: calc(var(--dv-overlap) + 230ms + var(--i, 0) * 45ms);
+}
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .grid > :nth-child(3) .media-frame,
+.dv-slide[data-slide='artists'].is-entering [data-stagger] .grid > .media-frame:nth-child(3) {
+    animation-delay: calc(var(--dv-overlap) + 290ms + var(--i, 0) * 45ms);
+}
+@keyframes dv-pop {
+    from {
+        transform: scale(0.94);
+        opacity: 0;
+    }
+}
+
+/* ------------------------------------------------------ image fade-in */
+/* Images inside the stage fade in when they finish loading (no abrupt pop-in). */
+[data-landing-stage] img.dv-img-pending {
+    opacity: 0;
+}
+[data-landing-stage] img.dv-img-loaded {
+    transition:
+        opacity 0.45s var(--dv-ease),
+        transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ------------------------------------------------------------ step nav */
+.dv-steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 18px;
+}
+.dv-steps__btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font: 600 14px/1.2 var(--font-sans);
+    color: var(--color-brand-800);
+    transition: background-color 0.2s ease;
+}
+.dv-steps__btn:hover {
+    background: var(--color-brand-50);
+}
+.dv-steps__btn[aria-hidden='true'] {
+    visibility: hidden;
+}
+.dv-steps__dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+}
+.dv-steps__dot {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-brand-200);
+    transition:
+        width var(--dv-dur) var(--dv-ease),
+        background-color 0.2s ease;
+}
+.dv-steps__dot:hover {
+    background: var(--color-brand-300);
+}
+.dv-steps__dot[aria-current] {
+    width: 28px;
+    background: linear-gradient(90deg, #a78bfa, #7c3aed);
+    transform: skewX(-20deg);
+}
+/* Bigger touch targets around the small dots. */
+.dv-steps__dots li {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 44px;
+}
+
+/* ------------------------------------------ outgoing route transition */
+.dv-exit {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+.dv-exit.is-active {
+    visibility: visible;
+    pointer-events: auto;
+}
+.dv-exit__panel {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    transform: translateX(calc(var(--dv-dir) * 130%)) skewX(-16deg);
+}
+.dv-exit__panel--1 {
+    left: -25%;
+    width: 150%;
+    background: linear-gradient(120deg, #faf8ff, var(--color-brand-100));
+}
+.dv-exit__panel--2 {
+    left: 52%;
+    width: 26%;
+    background: var(--color-brand-300);
+    opacity: 0.8;
+}
+.dv-exit__panel--3 {
+    left: 64%;
+    width: 7%;
+    background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+}
+/* Route-exit transition (e.g. after the Browse Commissions Sakuga button) is kept exactly as before:
+   its own easing and shift, independent of the refined section motion above. */
+.dv-exit.is-active .dv-exit__panel {
+    animation: dv-exit-in var(--dv-exit-dur) var(--dv-exit-ease) forwards;
+}
+.dv-exit.is-active .dv-exit__panel--2 {
+    animation-delay: calc(var(--dv-exit-dur) * 0.08);
+}
+.dv-exit.is-active .dv-exit__panel--3 {
+    animation-delay: calc(var(--dv-exit-dur) * 0.14);
+}
+@keyframes dv-exit-in {
+    to {
+        transform: translateX(0) skewX(-16deg);
+    }
+}
+.dv-landing-body.is-exiting main {
+    animation: dv-exit-out var(--dv-exit-dur) var(--dv-exit-ease) both;
+}
+@keyframes dv-exit-out {
+    to {
+        transform: translateX(calc(var(--dv-dir) * -1 * var(--dv-exit-shift)));
+        opacity: 0;
+    }
+}
+@media (max-width: 767px) {
+    .dv-exit__panel--2,
+    .dv-exit__panel--3 {
+        display: none;
+    }
+}
+
+/* -------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .dv-slide.is-leaving,
+    .dv-slide.is-entering,
+    .dv-slide.is-entering [data-anim],
+    .dv-slide.is-entering [data-stagger] > *,
+    .dv-slide.is-entering [data-stagger] .media-frame,
+    .dv-slide.is-entering [data-stagger] .ring-4,
+    .dv-slide .dv-line > span,
+    .dv-slide.is-revealing [data-anim],
+    .dv-float,
+    .dv-landing-body.is-exiting main {
+        animation: none !important;
+    }
+    .dv-wipe,
+    .dv-exit {
+        display: none !important;
+    }
+    .dv-tabs__indicator,
+    .dv-steps__dot,
+    .dv-stage.is-resizing,
+    .dv-carousel__status {
+        transition: none;
+    }
+    .dv-carousel__track {
+        scroll-behavior: auto;
+    }
+    [data-landing-stage] img.dv-img-pending {
+        opacity: 1;
+    }
+}
