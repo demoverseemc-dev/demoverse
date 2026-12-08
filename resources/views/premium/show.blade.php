@@ -125,7 +125,7 @@
 
         {{-- Interactive previews --}}
         <section x-data="{ preview: 'badge' }" aria-labelledby="preview-title" class="card overflow-hidden">
-            <div class="grid md:grid-cols-[260px_minmax(0,1fr)]">
+            <div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)]">
                 <div class="border-b border-line p-5 md:border-b-0 md:border-r">
                     <h2 id="preview-title" class="font-display text-lg font-bold text-ink">See what you get</h2>
                     <div class="mt-4 flex gap-2 overflow-x-auto md:flex-col" role="tablist" aria-label="Premium previews">
@@ -205,25 +205,25 @@
         <section aria-labelledby="compare-title">
             <h2 id="compare-title" class="font-display text-2xl font-extrabold tracking-tight text-ink">Free vs Premium</h2>
             <div class="mt-5 overflow-x-auto rounded-2xl border border-line bg-white">
-                <table class="w-full min-w-[520px] text-left text-[15px]">
+                <table class="w-full text-left text-sm sm:min-w-[520px] sm:text-[15px]">
                     <thead>
                         <tr class="border-b border-line bg-surface-2/60 text-sm">
-                            <th scope="col" class="px-5 py-3 font-semibold text-ink-2">Feature</th>
-                            <th scope="col" class="px-5 py-3 font-semibold text-ink">Free</th>
-                            <th scope="col" class="px-5 py-3 font-semibold text-brand-800">Premium</th>
+                            <th scope="col" class="px-3.5 py-3 sm:px-5 font-semibold text-ink-2">Feature</th>
+                            <th scope="col" class="px-3.5 py-3 sm:px-5 font-semibold text-ink">Free</th>
+                            <th scope="col" class="px-3.5 py-3 sm:px-5 font-semibold text-brand-800">Premium</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($features as $feature)
                             <tr>
-                                <th scope="row" class="px-5 py-3.5 font-medium text-ink">
+                                <th scope="row" class="px-3.5 py-3.5 sm:px-5 font-medium text-ink">
                                     {{ $feature['label'] }}
                                     @unless ($feature['available'])
                                         <span class="badge badge-neutral ml-1.5 !py-0.5 !text-[11px]">Coming soon</span>
                                     @endunless
                                 </th>
                                 @foreach (['free', 'premium'] as $plan)
-                                    <td class="px-5 py-3.5 text-ink-2">
+                                    <td class="px-3.5 py-3.5 sm:px-5 text-ink-2">
                                         @if ($feature[$plan] === true)
                                             <x-lucide-check class="size-5 text-brand-600" aria-hidden="true" /><span class="sr-only">Included</span>
                                         @elseif ($feature[$plan] === false)

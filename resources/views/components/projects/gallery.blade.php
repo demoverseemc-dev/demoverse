@@ -63,7 +63,7 @@
                     x-on:touchstart.passive="touchStart($event)" x-on:touchmove.passive="touchMove($event)" x-on:touchend="touchEnd()">
                     <template x-for="(item, i) in items" :key="item.id">
                         <figure x-show="i === index" class="flex size-full flex-col items-center justify-center"
-                            :style="i === index && dragX ? `transform: translateX(${dragX}px)` : ''">
+                            :style="{ transform: i === index && dragX ? `translateX(${dragX}px)` : '' }">
                             <template x-if="item.type === 'image' && Math.abs(i - index) <= 1">
                                 <img :src="item.url" :alt="item.alt" class="max-h-[calc(100dvh-170px)] max-w-full rounded-lg object-contain shadow-2xl" decoding="async">
                             </template>

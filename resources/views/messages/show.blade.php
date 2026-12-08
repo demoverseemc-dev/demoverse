@@ -181,7 +181,7 @@
             <div x-ref="reactionMenu" x-show="reactionMenu.open" x-cloak x-transition.opacity.duration.120ms
                 role="menu" aria-label="Choose a reaction"
                 class="fixed z-50 flex gap-1 rounded-full border border-line bg-white p-1.5 shadow-lift"
-                :style="`top:${reactionMenu.top}px;left:${reactionMenu.left}px`"
+                :style="{ top: `${reactionMenu.top}px`, left: `${reactionMenu.left}px` }"
                 x-on:click.outside="if (!$event.target.closest('[data-react-open]')) closeReactionMenu(false)"
                 x-on:keydown.escape.prevent.stop="closeReactionMenu()"
                 x-on:keydown="reactionMenuKeys($event)">

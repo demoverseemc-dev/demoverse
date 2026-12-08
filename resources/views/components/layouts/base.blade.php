@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'bodyClass' => ''])
+@props(['title' => null, 'description' => null, 'bodyClass' => '', 'themeLock' => null])
 
 @php
     $brand = config('demoverse.brand');
@@ -18,9 +18,13 @@
     // Light is the default theme. Members' choice lives on their account; guests keep theirs in this browser.
     $accountTheme = auth()->user()?->settings?->theme?->value;
     $serverTheme = $accountTheme ?? 'light';
+    // Pages with a fixed art direction (the marketing landing page) can lock the theme.
+    if ($themeLock !== null) {
+        $serverTheme = $themeLock;
+    }
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dv-reduce-motion' => auth()->user()?->settings?->reduce_motion, 'dark' => $serverTheme === 'dark']) data-theme="{{ $serverTheme }}" @if ($accountTheme) data-theme-source="account" @endif>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dv-reduce-motion' => auth()->user()?->settings?->reduce_motion, 'dark' => $serverTheme === 'dark']) data-theme="{{ $serverTheme }}" @if ($themeLock) data-theme-lock="{{ $themeLock }}" @elseif ($accountTheme) data-theme-source="account" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,6 +34,7 @@
         {{-- Applies the light / dark / system theme before the first paint, so pages never flash the wrong theme. --}}
         (function () {
             var root = document.documentElement, preference = root.dataset.theme || 'light';
+            if (root.dataset.themeLock) return;
             if (!root.dataset.themeSource) {
                 try { preference = localStorage.getItem('dv.theme') || preference; } catch (e) {}
             }

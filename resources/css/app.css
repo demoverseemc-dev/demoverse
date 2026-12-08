@@ -1579,9 +1579,31 @@ html.dark .dv-accent,
 .dv-accent sakuga-button[variant='secondary']:not(.sk-on-dark) {
     --sk-ink: var(--color-brand-900);
 }
+:is(html.dark, .dv-dark-scope) sakuga-tabs {
+    --sk-ink: #4a4266;
+}
+:is(html.dark, .dv-dark-scope) sakuga-tabs::part(tab) {
+    color: var(--color-brand-800);
+}
 :is(html.dark, .dv-dark-scope) .dv-verified-badge {
     color: #4f9bff;
 }
 :is(html.dark, .dv-dark-scope) .dv-verified-badge::after {
     background: #2c2742;
+}
+
+/* Parks an element (e.g. an idle Sakuga progress bar) off-screen without display:none, so effects drawn at its
+   position stay out of view. Pair with aria-hidden while parked. */
+.dv-offstage {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 320px;
+    pointer-events: none;
+}
+
+/* Sakuga toggles draw a fixed light palette on their own canvas; soften it on dark surfaces (host-level
+   filter only, the component source is untouched). */
+:is(html.dark, .dv-dark-scope) sakuga-toggle {
+    filter: brightness(0.78) saturate(1.15);
 }

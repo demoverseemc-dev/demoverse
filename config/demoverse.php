@@ -92,6 +92,25 @@ return [
             'video/quicktime' => 'mov',
             'video/webm' => 'webm',
         ],
+
+        /*
+         | Optional server-side processing with FFmpeg (off unless FFMPEG_BINARY is set). When on, every new
+         | gallery video is converted on the queue to H.264/AAC MP4 (web-optimized, at most max_height pixels
+         | tall) and gets a poster frame if the browser didn't send one. The original is kept whenever the
+         | conversion fails or wouldn't help. Existing videos only change when `php artisan
+         | demoverse:process-videos` is run. ffprobe (optional) reads the length of files the built-in reader
+         | can't.
+         */
+        'ffmpeg' => [
+            'binary' => env('FFMPEG_BINARY'),
+            'ffprobe' => env('FFPROBE_BINARY'),
+            'timeout' => (int) env('FFMPEG_TIMEOUT', 1800),
+            'crf' => (int) env('FFMPEG_CRF', 23),
+            'preset' => env('FFMPEG_PRESET', 'veryfast'),
+            'max_height' => (int) env('FFMPEG_MAX_HEIGHT', 1080),
+            'audio_bitrate' => '128k',
+            'thumbnail_max_edge' => 1280,
+        ],
     ],
 
     /*

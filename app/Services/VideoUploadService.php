@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Exceptions\PlanLimitExceeded;
+use App\Jobs\ProcessProjectVideo;
 use App\Models\Project;
 use App\Models\ProjectMedia;
 use App\Models\User;
 use App\Support\Entitlements;
+use App\Support\FFmpeg;
 use App\Support\VideoProbe;
 use Closure;
 use finfo;
@@ -25,13 +27,14 @@ use Illuminate\Validation\ValidationException;
  * 2. append()   — receives the file in order, chunk by chunk (each request stays under chunk_bytes).
  * 3. complete() — sniffs the real file type, reads the real duration from the file, checks the plan's
  *                 length and size limits, moves the file to the uploads disk (local or R2) and adds it to
- *                 the gallery. Nothing the browser reports (type, length) is trusted.
+ *                 the gallery. Nothing the browser reports (type, length) is trusted. When FFmpeg is
+ *                 configured, ProcessProjectVideo then converts it to H.264 MP4 on the queue.
  *
  * The plan limits are the project owner's (like the photo limit); the storage used is the uploader's.
  */
 class VideoUploadService
 {
-    public function __construct(private UploadService $uploads, private ProjectMediaService $media) {}
+    public function __construct(private UploadService $uploads, private ProjectMediaService $media, private FFmpeg $ffmpeg) {}
 
     /**
      * @return array{id: string, chunk_bytes: int, received: int}
@@ -123,7 +126,9 @@ class VideoUploadService
                     throw ValidationException::withMessages(['file' => 'That file is not an MP4, MOV or WebM video.']);
                 }
 
-                $seconds = VideoProbe::duration($path, $mime);
+                // The built-in reader handles MP4/MOV/WebM (including browser recordings); ffprobe, when
+                // configured, covers anything unusual it can't read.
+                $seconds = VideoProbe::duration($path, $mime) ?? $this->ffmpeg->duration($path);
 
                 if ($seconds === null) {
                     throw ValidationException::withMessages(['file' => 'We couldn’t read this video’s length. Please export it as MP4 (H.264) and try again.']);
@@ -135,7 +140,13 @@ class VideoUploadService
                 $thumbnail = $this->uploads->claim($thumbnailUploadId, 'video_thumbnail', $uploader);
                 $video = $this->uploads->storeLocalFile($path, 'video', (string) config('demoverse.videos.dir', 'videos'), $extension, $mime, $uploader, $session['name']);
 
-                return $this->media->addVideo($project, $uploader, $video, $thumbnail, (int) ceil($seconds), $caption);
+                $media = $this->media->addVideo($project, $uploader, $video, $thumbnail, (int) ceil($seconds), $caption);
+
+                if ($this->ffmpeg->enabled()) {
+                    ProcessProjectVideo::dispatch($media->id);
+                }
+
+                return $media;
             } finally {
                 $this->discard($id);
             }

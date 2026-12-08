@@ -3,6 +3,7 @@
 namespace Tests\Feature\Premium;
 
 use App\Enums\MediaType;
+use App\Jobs\ProcessProjectVideo;
 use App\Models\Project;
 use App\Models\ProjectMedia;
 use App\Models\Subscription;
@@ -10,6 +11,8 @@ use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeVideo;
@@ -59,14 +62,17 @@ class VideoUploadTest extends TestCase
     }
 
     /**
-     * Start → one chunk per 1 KB → complete, the way the browser does it.
+     * Start → chunks → complete, the way the browser does it.
      */
     private function uploadVideo(User $user, Project $project, string $bytes, string $type = 'video/mp4', array $data = []): TestResponse
     {
         $id = $this->start($user, $project, $bytes, $type)->assertCreated()->json('id');
 
-        foreach (str_split($bytes, 1024) as $index => $chunk) {
-            $this->sendChunk($user, $project, $id, $index * 1024, $chunk)->assertOk();
+        // At least 1 KB per chunk, and never more than ~20 chunks (the chunk route is rate limited).
+        $chunkSize = max(1024, (int) ceil(strlen($bytes) / 20));
+
+        foreach (str_split($bytes, $chunkSize) as $index => $chunk) {
+            $this->sendChunk($user, $project, $id, $index * $chunkSize, $chunk)->assertOk();
         }
 
         return $this->complete($user, $project, $id, $data);
@@ -122,6 +128,24 @@ class VideoUploadTest extends TestCase
 
         $this->assertSame(['video/webm', 'video/quicktime'], ProjectMedia::orderBy('id')->pluck('mime')->all());
         $this->assertSame([13, 20], ProjectMedia::orderBy('id')->pluck('duration_seconds')->all());
+    }
+
+    public function test_browser_and_screen_recordings_are_accepted(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::factory()->create(['user_id' => $owner->id]);
+        $fixtures = __DIR__.'/../../Fixtures/videos/';
+
+        $this->uploadVideo($owner, $project, file_get_contents($fixtures.'browser-recording.webm'), 'video/webm')->assertCreated();
+        $this->uploadVideo($owner, $project, file_get_contents($fixtures.'browser-recording.mp4'), 'video/mp4')->assertCreated();
+        $this->uploadVideo($owner, $project, FakeVideo::liveWebm(150), 'video/webm')->assertCreated();
+
+        $this->assertSame([4, 5, 150], ProjectMedia::orderBy('id')->pluck('duration_seconds')->all());
+
+        // The length limit applies to them too.
+        $this->uploadVideo($owner, $project, FakeVideo::fragmentedMp4(200), 'video/mp4')
+            ->assertUnprocessable()
+            ->assertJsonPath('plan_limit.key', 'video_length');
     }
 
     public function test_free_videos_are_limited_to_three_minutes(): void
@@ -219,6 +243,33 @@ class VideoUploadTest extends TestCase
             ->assertJsonPath('errors.file.0', 'We couldn’t read this video’s length. Please export it as MP4 (H.264) and try again.');
 
         $this->assertSame(0, ProjectMedia::count());
+    }
+
+    public function test_ffprobe_reads_lengths_the_built_in_reader_cannot(): void
+    {
+        config(['demoverse.videos.ffmpeg.ffprobe' => '/usr/bin/ffprobe']);
+        Process::fake(['*' => Process::result(output: "12.480000\n")]);
+        $owner = User::factory()->create();
+        $project = Project::factory()->create(['user_id' => $owner->id]);
+
+        $this->uploadVideo($owner, $project, FakeVideo::webm(null), 'video/webm')->assertCreated();
+
+        $this->assertSame(13, ProjectMedia::sole()->duration_seconds);
+    }
+
+    public function test_new_videos_are_queued_for_conversion_only_when_ffmpeg_is_configured(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        $project = Project::factory()->create(['user_id' => $owner->id]);
+
+        $this->uploadVideo($owner, $project, FakeVideo::webm(12.5), 'video/webm')->assertCreated();
+        Queue::assertNothingPushed();
+
+        config(['demoverse.videos.ffmpeg.binary' => '/usr/bin/ffmpeg']);
+        $this->uploadVideo($owner, $project, FakeVideo::webm(12.5), 'video/webm')->assertCreated();
+
+        Queue::assertPushed(ProcessProjectVideo::class, fn (ProcessProjectVideo $job) => $job->mediaId === ProjectMedia::latest('id')->value('id'));
     }
 
     public function test_an_out_of_order_chunk_returns_the_offset_to_resume_from(): void

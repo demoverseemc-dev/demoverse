@@ -70,7 +70,10 @@
         </div>
     </div>
 
-    <div x-show="measurable && (state === 'uploading' || state === 'sent' || state === 'done')" x-cloak class="mt-3">
+    {{-- Parked off-screen (not display:none) while idle: a hidden Sakuga progress would paint its glow at the
+         page's top-left corner on the shared effects canvas. --}}
+    <div :class="{ 'mt-3': measurable && (state === 'uploading' || state === 'sent' || state === 'done'), 'dv-offstage': ! (measurable && (state === 'uploading' || state === 'sent' || state === 'done')) }"
+        :aria-hidden="measurable && (state === 'uploading' || state === 'sent' || state === 'done') ? 'false' : 'true'" class="dv-offstage">
         <sakuga-progress x-ref="progress" label="Uploading {{ strtolower($label) }}" done-label="Uploaded ✓"></sakuga-progress>
     </div>
 

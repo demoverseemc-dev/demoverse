@@ -30,11 +30,13 @@
         </template>
     </div>
 
-    <div x-show="progressVisible" x-cloak class="mb-2.5">
-        <div x-show="measurable">
-            <sakuga-progress x-ref="progress" label="Uploading images" done-label="Sent ✓"></sakuga-progress>
-        </div>
-        <p x-show="!measurable" class="flex items-center gap-2 text-sm font-semibold text-brand-800" role="status">
+    {{-- The progress bar is parked off-screen rather than display:none while idle: a hidden Sakuga progress
+         would paint its glow at the page's top-left corner on the shared effects canvas. --}}
+    <div :class="{ 'mb-2.5': progressVisible && measurable, 'dv-offstage': ! (progressVisible && measurable) }" :aria-hidden="progressVisible && measurable ? 'false' : 'true'" class="dv-offstage">
+        <sakuga-progress x-ref="progress" label="Uploading images" done-label="Sent ✓"></sakuga-progress>
+    </div>
+    <div x-show="progressVisible && ! measurable" x-cloak class="mb-2.5">
+        <p class="flex items-center gap-2 text-sm font-semibold text-brand-800" role="status">
             <span class="size-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" aria-hidden="true"></span> Sending images…
         </p>
     </div>

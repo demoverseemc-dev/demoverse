@@ -5,7 +5,8 @@
     It adds the landing navbar and loads the landing-only animation system (resources/css/landing.css,
     resources/js/landing.js). No other page uses these files, so the dashboard and the rest of the app are untouched.
 --}}
-<x-layouts.base :title="$title" :description="$description" body-class="dv-landing-body">
+{{-- The landing page keeps its light art direction in every theme (its illustration is designed for light). --}}
+<x-layouts.base :title="$title" :description="$description" body-class="dv-landing-body" theme-lock="light">
     <x-slot:head>
         {{-- Before first paint: mark JS as available and pick the section from the URL hash, so the right
              section is shown immediately (no flash of all sections or of the wrong one). --}}
