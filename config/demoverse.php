@@ -54,6 +54,43 @@ return [
             'portfolio' => ['dir' => 'portfolio', 'max_edge' => 2400],
             'project' => ['dir' => 'projects', 'max_edge' => 2000],
             'commission' => ['dir' => 'commissions', 'max_edge' => 2000],
+            // Project galleries (Premium phase 2). Counted per project by plan: premium.plans.*.photos_per_project.
+            'gallery' => ['dir' => 'projects/gallery', 'max_edge' => 2400],
+            // A frame captured in the browser when a video is uploaded.
+            'video_thumbnail' => ['dir' => 'videos/thumbnails', 'max_edge' => 1280],
+            // Premium only: kept as uploaded (no canvas re-encode) so the animation survives.
+            'avatar_animated' => ['dir' => 'avatars/animated', 'max_edge' => 512, 'animated' => true, 'premium' => 'animated_avatar'],
+            'banner_animated' => ['dir' => 'covers/animated', 'max_edge' => 2000, 'animated' => true, 'premium' => 'profile_customization'],
+        ],
+        // Animated uploads may only be GIF or WebP.
+        'animated_mimes' => ['gif', 'webp'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Videos
+    |--------------------------------------------------------------------------
+    |
+    | Project videos are sent in chunks (so no single request is larger than
+    | chunk_bytes, whatever the PHP upload limits are), assembled on the local
+    | disk, checked (type, size and real duration read from the file) and then
+    | moved to the uploads disk. Length and size limits come from the member's
+    | plan (config/premium.php).
+    |
+    */
+
+    'videos' => [
+        'dir' => 'videos',
+        'chunk_bytes' => 5 * 1024 * 1024,
+        'temp_disk' => 'local',
+        'temp_dir' => 'video-chunks',
+        // Unfinished uploads are discarded after this many hours.
+        'session_hours' => 6,
+        // Real file types (sniffed from content) => stored extension.
+        'types' => [
+            'video/mp4' => 'mp4',
+            'video/quicktime' => 'mov',
+            'video/webm' => 'webm',
         ],
     ],
 

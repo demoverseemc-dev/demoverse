@@ -1218,3 +1218,370 @@ html.dv-reduce-motion *::after {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
 }
+
+/*
+|--------------------------------------------------------------------------
+| Premium phase 2: verification badges, animated media, profile
+| customization (accent colors, themes) and the optional dark theme.
+|--------------------------------------------------------------------------
+*/
+
+/* `dark:` utilities: the dark theme, and the always-dark profile themes. */
+@custom-variant dark (&:where(html.dark, html.dark *, .dv-dark-scope, .dv-dark-scope *));
+
+/* ---- Verification badge: blue for creators, gold for organizations -------- */
+.dv-verified-badge {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    color: #1877f2;
+    outline: none;
+    vertical-align: -0.12em;
+}
+.dv-verified-badge svg {
+    width: 1.1em;
+    height: 1.1em;
+    filter: drop-shadow(0 1px 1px rgb(24 21 37 / 0.18));
+}
+.dv-verified-badge::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 60;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: #1e1b2e;
+    color: #fff;
+    font: 600 12px/1.2 var(--font-sans);
+    letter-spacing: 0;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -12px rgb(24 21 37 / 0.6);
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    pointer-events: none;
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+}
+.dv-verified-badge:hover::after,
+.dv-verified-badge:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.dv-verified-badge:focus-visible {
+    border-radius: 999px;
+    box-shadow: 0 0 0 3px var(--color-brand-200);
+}
+
+/* ---- Animated avatar / banner: the still image for reduced motion ---------- */
+.dv-avatar-has-animation .dv-avatar-static,
+.dv-banner-static {
+    display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .dv-avatar-has-animation .dv-avatar-animated,
+    .dv-banner-animated:has(+ .dv-banner-static) {
+        display: none;
+    }
+    .dv-avatar-has-animation .dv-avatar-static,
+    .dv-banner-static {
+        display: block;
+    }
+}
+html.dv-reduce-motion .dv-avatar-has-animation .dv-avatar-animated,
+html.dv-reduce-motion .dv-banner-animated:has(+ .dv-banner-static) {
+    display: none;
+}
+html.dv-reduce-motion .dv-avatar-has-animation .dv-avatar-static,
+html.dv-reduce-motion .dv-banner-static {
+    display: block;
+}
+
+/* ---- Solid brand fills ------------------------------------------------------
+   Kept separate from the brand text scale so the dark theme can lighten brand *text* without turning purple
+   buttons and gradients pale. */
+:root {
+    --dv-solid-700: #6d28d9;
+    --dv-solid-800: #5b21b6;
+    --dv-solid-900: #4c1d95;
+    --dv-solid-950: #2e1065;
+}
+
+/* ---- Profile accent color (Premium) -----------------------------------------
+   The brand scale is re-derived from the chosen accent, so buttons, links, chips and tints follow it. The
+   accents are fixed, contrast-checked values from config/premium.php. */
+.dv-accent {
+    --color-brand-50: color-mix(in oklab, var(--dv-accent) 7%, white);
+    --color-brand-100: color-mix(in oklab, var(--dv-accent) 14%, white);
+    --color-brand-200: color-mix(in oklab, var(--dv-accent) 28%, white);
+    --color-brand-300: color-mix(in oklab, var(--dv-accent) 48%, white);
+    --color-brand-400: color-mix(in oklab, var(--dv-accent) 70%, white);
+    --color-brand-500: color-mix(in oklab, var(--dv-accent) 86%, white);
+    --color-brand-600: var(--dv-accent);
+    --color-brand-700: color-mix(in oklab, var(--dv-accent) 86%, black);
+    --color-brand-800: color-mix(in oklab, var(--dv-accent) 72%, black);
+    --color-brand-900: color-mix(in oklab, var(--dv-accent) 58%, black);
+    --color-brand-950: color-mix(in oklab, var(--dv-accent) 40%, black);
+    --dv-solid-700: color-mix(in oklab, var(--dv-accent) 86%, black);
+    --dv-solid-800: color-mix(in oklab, var(--dv-accent) 72%, black);
+    --dv-solid-900: color-mix(in oklab, var(--dv-accent) 58%, black);
+    --dv-solid-950: color-mix(in oklab, var(--dv-accent) 40%, black);
+    --sk-pri: var(--dv-accent);
+    --sk-fill: var(--dv-accent);
+    --sk-tick: var(--color-brand-700);
+}
+
+/* ---- Profile themes (Premium) -----------------------------------------------
+   A themed profile sits on its own rounded "stage". Light themes adapt to the dark theme; Midnight and Neon
+   are always dark (they also carry .dv-dark-scope). */
+.dv-profile-theme {
+    position: relative;
+    isolation: isolate;
+    border-radius: 30px;
+    margin-inline: -10px;
+    padding: 10px;
+}
+@media (min-width: 640px) {
+    .dv-profile-theme {
+        margin-inline: -18px;
+        padding: 18px;
+    }
+}
+.dv-profile-theme-aurora {
+    background:
+        radial-gradient(900px 420px at 12% 0%, color-mix(in oklab, var(--dv-accent, #7c3aed) 24%, transparent), transparent 65%),
+        radial-gradient(760px 380px at 96% 6%, rgb(20 184 166 / 0.18), transparent 60%),
+        radial-gradient(600px 300px at 50% 100%, rgb(236 72 153 / 0.08), transparent 70%);
+}
+html:not(.dark) .dv-profile-theme-paper {
+    --color-canvas: #f4eedd;
+    --color-surface: #fffdf6;
+    --color-surface-2: #faf5e7;
+    --color-line: #ebe2c9;
+    --color-line-strong: #dccfae;
+    --color-ink: #2b2417;
+    --color-ink-2: #5f5541;
+    --color-ink-3: #7f7460;
+    background: #f1e9d4;
+}
+html.dark .dv-profile-theme-paper {
+    --color-canvas: #16130d;
+    --color-surface: #1f1b13;
+    --color-surface-2: #29241a;
+    --color-line: #3a3324;
+    --color-line-strong: #4a4230;
+    --color-ink: #f6efdf;
+    --color-ink-2: #c9bea5;
+    --color-ink-3: #9d927b;
+    background: #19150e;
+}
+.dv-profile-theme-midnight {
+    --color-canvas: #0a1024;
+    --color-surface: #111a35;
+    --color-surface-2: #172242;
+    --color-line: #24305a;
+    --color-line-strong: #33417a;
+    --color-lavender: #1a2450;
+    background:
+        radial-gradient(800px 360px at 85% 0%, rgb(59 130 246 / 0.22), transparent 65%),
+        linear-gradient(180deg, #0a1024 0%, #0c1430 100%);
+}
+.dv-profile-theme-neon {
+    --color-canvas: #07060d;
+    --color-surface: #0e0c17;
+    --color-surface-2: #15121f;
+    --color-line: #2a2340;
+    --color-line-strong: #3a3158;
+    background: #07060d;
+}
+.dv-profile-theme-neon .card {
+    border-color: color-mix(in oklab, var(--dv-accent, #8b5cf6) 45%, transparent);
+    box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--dv-accent, #8b5cf6) 25%, transparent),
+        0 0 32px -10px color-mix(in oklab, var(--dv-accent, #8b5cf6) 70%, transparent);
+}
+
+/* ---- Dark theme ---------------------------------------------------------------
+   Light is the default for everyone; dark applies only when chosen (or "system" on a dark OS). Colors swap
+   at the token level, so every component built on the tokens follows. On the dark surface #171427: ink
+   15.7:1, ink-2 8.4:1, ink-3 5.0:1, brand text #c4b5fd 9.8:1, #a78bfa 6.3:1. */
+html.dark {
+    color-scheme: dark;
+}
+html.dark,
+.dv-dark-scope {
+    --color-ink: #f1eefb;
+    --color-ink-2: #b4adc8;
+    --color-ink-3: #8a83a3;
+    --color-line: #2c2742;
+    --color-line-strong: #3b3456;
+    --color-canvas: #0f0d1a;
+    --color-surface: #171427;
+    --color-surface-2: #1f1b33;
+    --color-lavender: #221c3a;
+    --color-brand-50: #1e1736;
+    --color-brand-100: #2a2050;
+    --color-brand-200: #3d2f6e;
+    --color-brand-700: #c4b5fd;
+    --color-brand-800: #ddd6fe;
+    --color-brand-900: #ede9fe;
+    --color-brand-950: #f5f3ff;
+    --color-success-ink: #34d399;
+    --color-warning-ink: #fbbf24;
+    --color-danger-ink: #f87171;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -14px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 22px 44px -20px rgb(0 0 0 / 0.75);
+    --dv-text-strong: #a78bfa;
+    --sk-card: #1f1b33;
+    --sk-ink: #f1eefb;
+    --sk-dim: #8a83a3;
+    --sk-soft: #3d2f6e;
+    --sk-track: #2c2742;
+    --sk-tick: #c4b5fd;
+    color: var(--color-ink);
+}
+.dv-dark-scope {
+    color-scheme: dark;
+}
+html.dark .dv-accent,
+.dv-dark-scope.dv-accent,
+.dv-dark-scope .dv-accent {
+    --color-brand-50: color-mix(in oklab, var(--dv-accent-on-dark) 10%, var(--color-surface));
+    --color-brand-100: color-mix(in oklab, var(--dv-accent-on-dark) 18%, var(--color-surface));
+    --color-brand-200: color-mix(in oklab, var(--dv-accent-on-dark) 30%, var(--color-surface));
+    --color-brand-700: var(--dv-accent-on-dark);
+    --color-brand-800: color-mix(in oklab, var(--dv-accent-on-dark) 70%, white);
+    --color-brand-900: color-mix(in oklab, var(--dv-accent-on-dark) 45%, white);
+    --color-brand-950: color-mix(in oklab, var(--dv-accent-on-dark) 25%, white);
+    --dv-text-strong: var(--dv-accent-on-dark);
+    --sk-tick: var(--dv-accent-on-dark);
+}
+
+/* Components that hard-code light colors. Same layer and lower-or-equal specificity as the originals, so their
+   :hover / :focus states still win. */
+@layer components {
+    :where(html.dark, .dv-dark-scope) :is(.control, .chip, .btn-outline) {
+        background: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .btn-primary:hover {
+        background: var(--dv-solid-700);
+    }
+    :where(html.dark, .dv-dark-scope) .btn-danger-ghost:hover,
+    :where(html.dark, .dv-dark-scope) .badge-danger {
+        background: rgb(248 113 113 / 0.12);
+    }
+    :where(html.dark, .dv-dark-scope) .badge-success {
+        background: rgb(52 211 153 / 0.12);
+    }
+    :where(html.dark, .dv-dark-scope) .badge-warning {
+        background: rgb(251 191 36 / 0.12);
+    }
+    :where(html.dark, .dv-dark-scope) .skeleton {
+        background: linear-gradient(90deg, #1f1b33 25%, #29233f 50%, #1f1b33 75%);
+        background-size: 200% 100%;
+    }
+    :where(html.dark, .dv-dark-scope) .hero-surface {
+        background:
+            radial-gradient(1200px 520px at 78% -10%, rgb(124 58 237 / 0.28), transparent 60%),
+            radial-gradient(700px 420px at 10% 0%, rgb(76 29 149 / 0.35), transparent 70%),
+            linear-gradient(180deg, #120f20 0%, #0f0d1a 100%);
+    }
+}
+
+/* Light-only utilities used on existing pages, mapped to dark surfaces. :where() keeps them at utility
+   specificity so hover:/focus: variants still apply. */
+@layer utilities {
+    :where(html.dark, .dv-dark-scope) :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70) {
+        background-color: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .bg-gray-100 {
+        background-color: var(--color-surface-2);
+    }
+    :where(html.dark, .dv-dark-scope) :is(.bg-red-50, .bg-red-50\/50, .bg-red-50\/60, .bg-red-50\/90) {
+        background-color: rgb(248 113 113 / 0.1);
+    }
+    :where(html.dark, .dv-dark-scope) :is(.bg-emerald-50, .bg-emerald-50\/70) {
+        background-color: rgb(52 211 153 / 0.1);
+    }
+    :where(html.dark, .dv-dark-scope) .bg-amber-50 {
+        background-color: rgb(251 191 36 / 0.1);
+    }
+    :where(html.dark, .dv-dark-scope) :is(.border-red-100, .border-red-200) {
+        border-color: rgb(248 113 113 / 0.3);
+    }
+    :where(html.dark, .dv-dark-scope) .border-emerald-200 {
+        border-color: rgb(52 211 153 / 0.3);
+    }
+    :where(html.dark, .dv-dark-scope) .text-emerald-700 {
+        color: #34d399;
+    }
+    :where(html.dark, .dv-dark-scope) :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) {
+        color: var(--color-ink);
+    }
+    :where(html.dark, .dv-dark-scope) :is(.text-gray-600, .text-gray-500) {
+        color: var(--color-ink-2);
+    }
+    :where(html.dark, .dv-dark-scope) .text-brand-600 {
+        color: var(--dv-text-strong);
+    }
+    :where(html.dark, .dv-dark-scope) .from-white {
+        --tw-gradient-from: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .via-white {
+        --tw-gradient-via: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .to-white {
+        --tw-gradient-to: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .ring-white {
+        --tw-ring-color: var(--color-surface);
+    }
+    :where(html.dark, .dv-dark-scope) .border-white {
+        border-color: var(--color-surface);
+    }
+    /* Purple fills keep their depth even though the brand text scale is lighter in the dark theme. */
+    :where(html.dark, .dv-dark-scope) .bg-brand-700 {
+        background-color: var(--dv-solid-700);
+    }
+    :where(html.dark, .dv-dark-scope) .from-brand-800 {
+        --tw-gradient-from: var(--dv-solid-800);
+    }
+    :where(html.dark, .dv-dark-scope) .to-brand-700 {
+        --tw-gradient-to: var(--dv-solid-700);
+    }
+    :where(html.dark, .dv-dark-scope) .to-brand-900 {
+        --tw-gradient-to: var(--dv-solid-900);
+    }
+    :where(html.dark, .dv-dark-scope) .from-brand-950\/30 {
+        --tw-gradient-from: color-mix(in oklab, var(--dv-solid-950) 30%, transparent);
+    }
+    :where(html.dark, .dv-dark-scope) .from-brand-950\/45 {
+        --tw-gradient-from: color-mix(in oklab, var(--dv-solid-950) 45%, transparent);
+    }
+}
+
+/* Sakuga elements (shadow DOM) take their colors from --sk-* variables, set above. */
+:is(html.dark, .dv-dark-scope) sakuga-input::part(input) {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+}
+:is(html.dark, .dv-dark-scope) sakuga-button[variant='secondary']:not(.sk-on-dark) {
+    --sk-card: #1f1b33;
+    --sk-ink: #ede9fe;
+    --sk-alt-line: #3b3456;
+}
+.dv-accent sakuga-button:not([variant='secondary']):not(.sk-light):not(.sk-danger) {
+    --sk-card: var(--dv-accent);
+    --sk-btn-line: var(--dv-solid-700);
+    --sk-btn-sh: 0 10px 22px -12px color-mix(in oklab, var(--dv-accent) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.dv-accent sakuga-button[variant='secondary']:not(.sk-on-dark) {
+    --sk-ink: var(--color-brand-900);
+}
+:is(html.dark, .dv-dark-scope) .dv-verified-badge {
+    color: #4f9bff;
+}
+:is(html.dark, .dv-dark-scope) .dv-verified-badge::after {
+    background: #2c2742;
+}

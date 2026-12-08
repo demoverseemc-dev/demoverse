@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\VerificationType;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -37,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'is_admin' => 'boolean',
             'premium_expires_at' => 'datetime',
+            'verification_type' => VerificationType::class,
         ];
     }
 
@@ -202,6 +204,25 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isPlatformVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Which badge a verified account shows: blue for creators, gold for organizations. Null when not verified.
+     * Accounts verified before types existed are creators.
+     */
+    public function verificationBadge(): ?VerificationType
+    {
+        if (! $this->isPlatformVerified()) {
+            return null;
+        }
+
+        return $this->verification_type ?? VerificationType::Creator;
+    }
+
+    /** @return HasMany<VerificationRequest, $this> */
+    public function verificationRequests(): HasMany
+    {
+        return $this->hasMany(VerificationRequest::class);
     }
 
     /**

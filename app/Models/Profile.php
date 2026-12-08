@@ -53,6 +53,7 @@ class Profile extends Model
             'social_links' => 'array',
             'show_email' => 'boolean',
             'is_public' => 'boolean',
+            'banner_focus' => 'integer',
         ];
     }
 
@@ -115,6 +116,22 @@ class Profile extends Model
     public function coverUrl(): ?string
     {
         return Media::url($this->cover_path);
+    }
+
+    /**
+     * The Premium animated avatar (GIF/WebP). Only shown while the owner has Premium; see the avatar component.
+     */
+    public function animatedAvatarUrl(): ?string
+    {
+        return Media::url($this->avatar_animated_path);
+    }
+
+    /**
+     * The Premium animated banner (GIF/WebP). Only shown while the owner has Premium.
+     */
+    public function animatedBannerUrl(): ?string
+    {
+        return Media::url($this->banner_animated_path);
     }
 
     /**

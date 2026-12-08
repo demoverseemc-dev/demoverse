@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\Admin\VerificationAdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\CollaborationRequestController;
@@ -20,13 +21,17 @@ use App\Http\Controllers\PayMongoWebhookController;
 use App\Http\Controllers\PortfolioItemController;
 use App\Http\Controllers\PremiumController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileStyleController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMediaController;
 use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\ProjectPinController;
+use App\Http\Controllers\ProjectVideoController;
 use App\Http\Controllers\SavedProjectController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\VerificationRequestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -89,6 +94,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/projects/{project}/pin', [ProjectPinController::class, 'toggle'])->middleware('throttle:actions')->name('projects.pin');
     Route::get('/saved', [SavedProjectController::class, 'index'])->name('saved.index');
 
+    // Project gallery: photos (plan-limited per project) and chunked video uploads.
+    Route::post('/projects/{project}/media/photos', [ProjectMediaController::class, 'storePhoto'])->middleware('throttle:uploads')->name('projects.media.photos.store');
+    Route::put('/projects/{project}/media/order', [ProjectMediaController::class, 'reorder'])->middleware('throttle:actions')->name('projects.media.reorder');
+    Route::patch('/projects/{project}/media/{media}', [ProjectMediaController::class, 'update'])->middleware('throttle:actions')->name('projects.media.update');
+    Route::delete('/projects/{project}/media/{media}', [ProjectMediaController::class, 'destroy'])->middleware('throttle:actions')->name('projects.media.destroy');
+    Route::post('/projects/{project}/videos', [ProjectVideoController::class, 'start'])->middleware('throttle:uploads')->name('projects.videos.start');
+    Route::post('/projects/{project}/videos/{upload}/chunks', [ProjectVideoController::class, 'chunk'])->middleware('throttle:video-chunks')->name('projects.videos.chunk');
+    Route::post('/projects/{project}/videos/{upload}/complete', [ProjectVideoController::class, 'complete'])->middleware('throttle:uploads')->name('projects.videos.complete');
+    Route::delete('/projects/{project}/videos/{upload}', [ProjectVideoController::class, 'cancel'])->name('projects.videos.cancel');
+
     // Collaboration requests + team
     Route::post('/projects/{project}/requests', [CollaborationRequestController::class, 'store'])->middleware('throttle:actions')->name('collaboration-requests.store');
     Route::patch('/collaboration-requests/{collaborationRequest}', [CollaborationRequestController::class, 'update'])->name('collaboration-requests.update');
@@ -147,6 +162,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/settings/preferences', [SettingsController::class, 'updatePreferences'])->name('settings.preferences');
     Route::put('/settings/privacy', [SettingsController::class, 'updatePrivacy'])->name('settings.privacy');
     Route::put('/settings/appearance', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+    Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->middleware('throttle:actions')->name('settings.theme');
+    Route::put('/settings/profile-style', [ProfileStyleController::class, 'update'])->name('settings.profile-style.update');
+    Route::delete('/settings/profile-style', [ProfileStyleController::class, 'reset'])->name('settings.profile-style.reset');
+    Route::post('/settings/verification', [VerificationRequestController::class, 'store'])->middleware('throttle:actions')->name('settings.verification.store');
+    Route::post('/settings/verification/{verificationRequest}/cancel', [VerificationRequestController::class, 'cancel'])->middleware('throttle:actions')->name('settings.verification.cancel');
     Route::delete('/settings/account', [SettingsController::class, 'destroyAccount'])->name('settings.account.destroy');
 
     // Premium checkout (PayMongo). Returning from checkout never activates Premium by itself.
@@ -165,6 +185,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/premium', [PremiumAdminController::class, 'index'])->name('premium.index');
         Route::post('/premium/users/{user}/grant', [PremiumAdminController::class, 'grant'])->middleware('throttle:actions')->name('premium.grant');
         Route::post('/premium/users/{user}/revoke', [PremiumAdminController::class, 'revoke'])->middleware('throttle:actions')->name('premium.revoke');
+        Route::get('/verification', [VerificationAdminController::class, 'index'])->name('verification.index');
+        Route::post('/verification/requests/{verificationRequest}/approve', [VerificationAdminController::class, 'approve'])->middleware('throttle:actions')->name('verification.approve');
+        Route::post('/verification/requests/{verificationRequest}/reject', [VerificationAdminController::class, 'reject'])->middleware('throttle:actions')->name('verification.reject');
+        Route::post('/verification/users/{user}/grant', [VerificationAdminController::class, 'grant'])->middleware('throttle:actions')->name('verification.grant');
+        Route::post('/verification/users/{user}/revoke', [VerificationAdminController::class, 'revoke'])->middleware('throttle:actions')->name('verification.revoke');
     });
 });
 

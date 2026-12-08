@@ -22,7 +22,8 @@ class PremiumPagesTest extends TestCase
             ->assertSee('₱99')
             ->assertSee('₱999')
             ->assertSee('Save ₱189')
-            ->assertSee('Coming soon');
+            ->assertSee('Exclusive profile themes')
+            ->assertDontSee('Coming soon');
     }
 
     public function test_checkout_is_offered_only_once_payments_are_configured(): void

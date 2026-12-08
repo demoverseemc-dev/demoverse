@@ -14,6 +14,7 @@ use App\Models\Project;
 use App\Models\Skill;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\ProjectMediaService;
 use App\Services\UploadService;
 use App\Services\ViewTracker;
 use App\Support\Entitlements;
@@ -156,7 +157,7 @@ class ProjectController extends Controller
             $views->recordProject($project->id, $project->user_id, $request);
         }
 
-        $project->load(['category', 'owner.profile', 'skills', 'members.profile.creativeRoles'])->loadCount('members');
+        $project->load(['category', 'owner.profile', 'skills', 'members.profile.creativeRoles', 'media'])->loadCount('members');
 
         $members = $project->members
             ->sortBy(fn (User $member) => [$member->pivot->role === 'owner' ? 0 : 1, $member->pivot->joined_at?->timestamp ?? PHP_INT_MAX])
@@ -234,9 +235,12 @@ class ProjectController extends Controller
     {
         $this->authorize('update', $project);
 
-        $project->load('skills')->loadCount('members');
+        $project->load(['skills', 'media', 'owner'])->loadCount('members');
 
-        return view('projects.edit', $this->formData($project, $project->isOwnedBy(auth()->user())));
+        return view('projects.edit', $this->formData($project, $project->isOwnedBy(auth()->user())) + [
+            'galleryUsage' => app(ProjectMediaService::class)->photoUsage($project),
+            'galleryLimits' => Entitlements::for($project->owner),
+        ]);
     }
 
     public function update(UpdateProjectRequest $request, Project $project): JsonResponse|RedirectResponse
@@ -295,7 +299,7 @@ class ProjectController extends Controller
     {
         $this->authorize('delete', $project);
 
-        $cover = $project->cover_path;
+        $files = [$project->cover_path, ...app(ProjectMediaService::class)->filesOf([$project->id])];
 
         DB::transaction(function () use ($project) {
             ActivityEvent::query()
@@ -306,7 +310,9 @@ class ProjectController extends Controller
             $project->delete();
         });
 
-        $this->uploads->deleteStoredFile($cover);
+        foreach ($files as $file) {
+            $this->uploads->deleteStoredFile($file);
+        }
 
         return Respond::success($request, 'Project deleted', route('projects.mine'));
     }

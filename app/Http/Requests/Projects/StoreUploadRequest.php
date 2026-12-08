@@ -22,8 +22,13 @@ class StoreUploadRequest extends FormRequest
      */
     public function rules(): array
     {
+        $animated = (bool) config('demoverse.uploads.kinds.'.$this->string('kind').'.animated', false);
+
         return [
-            'file' => UploadService::imageRules(),
+            // Animated avatars/banners must stay GIF or WebP (they are stored as uploaded, never re-encoded).
+            'file' => $animated
+                ? [...UploadService::imageRules(), 'mimes:'.implode(',', config('demoverse.uploads.animated_mimes'))]
+                : UploadService::imageRules(),
             'kind' => ['required', 'string', Rule::in(array_keys(config('demoverse.uploads.kinds')))],
         ];
     }
@@ -35,7 +40,9 @@ class StoreUploadRequest extends FormRequest
     {
         return [
             'file.image' => 'Please choose an image file (JPG, PNG, WebP or GIF).',
-            'file.mimes' => 'Please choose a JPG, PNG, WebP or GIF image.',
+            'file.mimes' => config('demoverse.uploads.kinds.'.$this->string('kind').'.animated', false)
+                ? 'Animated images must be a GIF or WebP file.'
+                : 'Please choose a JPG, PNG, WebP or GIF image.',
             'file.max' => 'That image is too large. The limit is '.round(config('demoverse.uploads.max_kb') / 1024).' MB.',
         ];
     }

@@ -47,6 +47,29 @@ class Entitlements
         return $this->limit('analytics') === 'advanced';
     }
 
+    /**
+     * A yes/no plan feature, e.g. "animated_avatar" or "profile_customization".
+     */
+    public function allows(string $feature): bool
+    {
+        return (bool) $this->limit($feature);
+    }
+
+    public function photosPerProject(): int
+    {
+        return (int) $this->limit('photos_per_project');
+    }
+
+    public function videoMaxSeconds(): int
+    {
+        return (int) $this->limit('video_max_seconds');
+    }
+
+    public function videoMaxBytes(): int
+    {
+        return (int) $this->limit('video_max_bytes');
+    }
+
     public function storageLimit(): int
     {
         return (int) $this->limit('storage_bytes');
@@ -85,7 +108,7 @@ class Entitlements
     /**
      * Values exposed to the browser for client-side pre-checks.
      *
-     * @return array{plan: string, storage_limit: int, storage_used: int, storage_remaining: int, pinned_projects: int, upgrade_url: string}
+     * @return array{plan: string, storage_limit: int, storage_used: int, storage_remaining: int, pinned_projects: int, photos_per_project: int, video_max_seconds: int, video_max_bytes: int, upgrade_url: string}
      */
     public function toClient(): array
     {
@@ -95,8 +118,17 @@ class Entitlements
             'storage_used' => $this->storageUsed(),
             'storage_remaining' => $this->storageRemaining(),
             'pinned_projects' => (int) $this->limit('pinned_projects'),
+            'photos_per_project' => $this->photosPerProject(),
+            'video_max_seconds' => $this->videoMaxSeconds(),
+            'video_max_bytes' => $this->videoMaxBytes(),
             'upgrade_url' => route('premium.show'),
         ];
+    }
+
+    /** "3 min", "15 min", "90 sec". */
+    public static function duration(int $seconds): string
+    {
+        return $seconds >= 60 && $seconds % 60 === 0 ? ($seconds / 60).' min' : $seconds.' sec';
     }
 
     /** The Premium storage allowance as text, e.g. "20 GB". */

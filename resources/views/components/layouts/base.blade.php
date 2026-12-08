@@ -15,14 +15,32 @@
     $status = session('status');
     $flashSuccess = session('success') ?? ($status ? ($statusMessages[$status] ?? $status) : null);
     $flashError = session('error');
+    // Light is the default theme. Members' choice lives on their account; guests keep theirs in this browser.
+    $accountTheme = auth()->user()?->settings?->theme?->value;
+    $serverTheme = $accountTheme ?? 'light';
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dv-reduce-motion' => auth()->user()?->settings?->reduce_motion])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dv-reduce-motion' => auth()->user()?->settings?->reduce_motion, 'dark' => $serverTheme === 'dark']) data-theme="{{ $serverTheme }}" @if ($accountTheme) data-theme-source="account" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="{{ $serverTheme === 'dark' ? 'dark' : 'light' }}">
+    <script>
+        {{-- Applies the light / dark / system theme before the first paint, so pages never flash the wrong theme. --}}
+        (function () {
+            var root = document.documentElement, preference = root.dataset.theme || 'light';
+            if (!root.dataset.themeSource) {
+                try { preference = localStorage.getItem('dv.theme') || preference; } catch (e) {}
+            }
+            if (['light', 'dark', 'system'].indexOf(preference) === -1) preference = 'light';
+            var dark = preference === 'dark' || (preference === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            root.dataset.theme = preference;
+            root.classList.toggle('dark', dark);
+            root.style.colorScheme = dark ? 'dark' : 'light';
+            document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light');
+        })();
+    </script>
     <meta name="theme-color" content="#8b5cf6">
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $description ?? 'A creative hub for animators, game developers, and digital artists to share projects, find teammates, and showcase their work.' }}">

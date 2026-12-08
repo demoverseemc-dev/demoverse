@@ -5,6 +5,10 @@
         'premium.revoked' => 'Revoked Premium',
         'admin.granted' => 'Granted admin access',
         'admin.revoked' => 'Removed admin access',
+        'verification.approved' => 'Approved verification',
+        'verification.rejected' => 'Declined verification',
+        'verification.granted' => 'Granted verification',
+        'verification.revoked' => 'Removed verification',
     ];
 @endphp
 
@@ -14,6 +18,7 @@
             <p class="eyebrow">Admin</p>
             <h1 class="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Premium</h1>
             <p class="mt-2 text-[15px] text-ink-2">Members, payments and every administrative change. All actions here are recorded in the audit log.</p>
+            <x-admin.section-nav current="premium" class="mt-4" />
         </header>
 
         {{-- Stats --}}

@@ -16,6 +16,8 @@
 
         @include('projects.form')
 
+        @include('projects.partials.media-manager')
+
         @can('delete', $project)
             <section class="card flex flex-col gap-4 border-red-100 p-6 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="danger-heading">
                 <div>

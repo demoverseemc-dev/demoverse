@@ -246,6 +246,7 @@
 
                     <div class="ml-auto flex items-center gap-1.5 md:ml-4">
                         <a href="{{ route('explore') }}" class="icon-btn md:hidden" aria-label="Search"><x-lucide-search class="size-5" aria-hidden="true" /></a>
+                        <x-ui.theme-switch />
                         @auth
                             <x-partials.notification-bell :count="$unreadNotifications" />
                             <a href="{{ $user->profileUrl() }}" class="ml-1 hidden items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2 sm:flex" aria-label="Your profile">

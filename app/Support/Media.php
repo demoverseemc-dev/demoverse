@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Storage;
  *
  * Paths beginning with "images/" are bundled, original demo artwork under
  * public/images (committed to the repository). Every other path lives on the
- * configured uploads disk.
+ * configured uploads disk, or on the disk recorded with the file.
  */
 class Media
 {
-    public static function url(?string $path): ?string
+    public static function url(?string $path, ?string $disk = null): ?string
     {
         if ($path === null || $path === '') {
             return null;
@@ -23,7 +23,7 @@ class Media
             return asset($path);
         }
 
-        return Storage::disk(config('demoverse.uploads.disk'))->url($path);
+        return Storage::disk($disk ?? config('demoverse.uploads.disk'))->url($path);
     }
 
     /**

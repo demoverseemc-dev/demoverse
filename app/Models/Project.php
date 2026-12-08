@@ -83,6 +83,16 @@ class Project extends Model
         return 'slug';
     }
 
+    /**
+     * Gallery photos and videos in display order.
+     *
+     * @return HasMany<ProjectMedia, $this>
+     */
+    public function media(): HasMany
+    {
+        return $this->hasMany(ProjectMedia::class)->orderBy('position')->orderBy('id');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function owner(): BelongsTo
     {

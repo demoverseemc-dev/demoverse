@@ -61,6 +61,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Video chunks: a 500 MB video is ~100 chunks, so allow a steady stream from one member.
+        RateLimiter::for('video-chunks', function (Request $request) {
+            return Limit::perMinute(240)->by($request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('messages', function (Request $request) {
             return Limit::perMinute(40)->by($request->user()?->id ?: $request->ip());
         });

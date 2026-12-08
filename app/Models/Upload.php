@@ -38,6 +38,6 @@ class Upload extends Model
 
     public function url(): ?string
     {
-        return Media::url($this->path);
+        return Media::url($this->path, $this->disk);
     }
 }

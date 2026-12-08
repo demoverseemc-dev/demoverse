@@ -238,7 +238,9 @@
                     </tbody>
                 </table>
             </div>
-            <p class="mt-3 text-sm text-ink-2">“Coming soon” features are on the way and will be included in Premium when they launch — they aren't part of today's price.</p>
+            @if (collect($features)->contains(fn ($feature) => ! $feature['available']))
+                <p class="mt-3 text-sm text-ink-2">“Coming soon” features are on the way and will be included in Premium when they launch — they aren't part of today's price.</p>
+            @endif
         </section>
 
         {{-- FAQ --}}

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\VerificationType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -35,12 +36,13 @@ class UserFactory extends Factory
     }
 
     /**
-     * Mark the account as verified by platform staff (shows the badge).
+     * Mark the account as verified by platform staff (blue creator badge, or gold for organizations).
      */
-    public function platformVerified(): static
+    public function platformVerified(VerificationType $type = VerificationType::Creator): static
     {
         return $this->state(fn (array $attributes) => [
             'verified_at' => now(),
+            'verification_type' => $type,
         ]);
     }
 

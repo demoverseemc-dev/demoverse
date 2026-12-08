@@ -7,6 +7,7 @@
     'hint' => 'JPG, PNG, WebP or GIF. Large images are optimized before upload.',
     'required' => false,
     'round' => false,
+    'animated' => false,   // keep GIF/WebP animation: no re-encode, GIF/WebP only
 ])
 
 {{--
@@ -23,7 +24,7 @@
 @endphp
 
 <div {{ $attributes->class('min-w-0') }}
-    x-data="dvUploader({ kind: @js($kind), maxEdge: {{ $config['max_edge'] ?? 2000 }}, maxKb: {{ config('demoverse.uploads.max_kb') }}, endpoint: @js(route('uploads.store')), initialUrl: @js($current), initialId: @js(old($name, '')) })">
+    x-data="dvUploader({ kind: @js($kind), maxEdge: {{ $config['max_edge'] ?? 2000 }}, maxKb: {{ config('demoverse.uploads.max_kb') }}, endpoint: @js(route('uploads.store')), initialUrl: @js($current), initialId: @js(old($name, '')), animated: @js((bool) $animated) })">
     <p class="field-label" id="{{ $id }}-label">
         {{ $label }}
         @if ($required)
@@ -34,7 +35,7 @@
     <input type="hidden" name="{{ $name }}" x-model="uploadId">
     {{-- "1" when the user removed the existing image without choosing a new one. --}}
     <input type="hidden" name="remove_{{ $name }}" :value="removed ? '1' : ''">
-    <input type="file" x-ref="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" x-on:change="pick($event)" id="{{ $id }}" aria-labelledby="{{ $id }}-label" tabindex="-1">
+    <input type="file" x-ref="file" class="sr-only" accept="{{ $animated ? 'image/gif,image/webp' : 'image/jpeg,image/png,image/webp,image/gif' }}" x-on:change="pick($event)" id="{{ $id }}" aria-labelledby="{{ $id }}-label" tabindex="-1">
 
     <div
         role="button" tabindex="0"

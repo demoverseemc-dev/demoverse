@@ -1,8 +1,10 @@
 @php
     $nav = [
         'profile' => ['label' => 'Profile', 'icon' => 'user-round'],
+        'profile-style' => ['label' => 'Profile style', 'icon' => 'palette'],
         'account' => ['label' => 'Account', 'icon' => 'mail'],
         'premium' => ['label' => 'Premium', 'icon' => 'gem'],
+        'verification' => ['label' => 'Verification', 'icon' => 'badge-check'],
         'privacy' => ['label' => 'Privacy', 'icon' => 'shield'],
         'notifications' => ['label' => 'Notifications', 'icon' => 'bell'],
         'appearance' => ['label' => 'Appearance', 'icon' => 'sun-medium'],
@@ -80,8 +82,10 @@
 
             <div class="min-w-0 space-y-6 md:space-y-8">
                 @include('settings.partials.profile')
+                @include('settings.partials.profile-style')
                 @include('settings.partials.account')
                 @include('settings.partials.premium')
+                @include('settings.partials.verification')
                 @include('settings.partials.privacy')
                 @include('settings.partials.notifications')
                 @include('settings.partials.appearance')

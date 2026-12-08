@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Enums\ThemePreference;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Interface preferences. Switched-off toggles are absent from the request.
@@ -28,6 +30,8 @@ class UpdateAppearanceRequest extends FormRequest
         return [
             'sidebar_collapsed' => ['nullable', 'boolean'],
             'reduce_motion' => ['nullable', 'boolean'],
+            // Light (default), dark or system. Absent means "keep the current choice".
+            'theme' => ['nullable', Rule::enum(ThemePreference::class)],
         ];
     }
 }

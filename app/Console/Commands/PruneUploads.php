@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\UploadService;
+use App\Services\VideoUploadService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -14,7 +15,7 @@ class PruneUploads extends Command
     /**
      * Execute the console command.
      */
-    public function handle(UploadService $uploads): int
+    public function handle(UploadService $uploads, VideoUploadService $videos): int
     {
         $hours = filter_var($this->option('hours'), FILTER_VALIDATE_INT);
 
@@ -26,6 +27,9 @@ class PruneUploads extends Command
 
         $deleted = $uploads->pruneUnattached($hours);
         $this->info("Deleted {$deleted} unattached upload(s) older than {$hours} hour(s).");
+
+        $abandoned = $videos->pruneAbandoned();
+        $this->info("Deleted {$abandoned} unfinished video upload(s).");
 
         return self::SUCCESS;
     }

@@ -11,6 +11,7 @@
 import { errorToast } from './sakuga-bridge';
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ANIMATED = ['image/gif', 'image/webp'];
 const RAW_LIMIT_MB = 30;
 
 export async function downscale(file, maxEdge) {
@@ -43,7 +44,7 @@ export async function downscale(file, maxEdge) {
 }
 
 export default function registerUploader(Alpine) {
-    Alpine.data('dvUploader', ({ kind, maxEdge = 2000, maxKb = 8192, endpoint = '/uploads', initialUrl = null, initialId = '' } = {}) => ({
+    Alpine.data('dvUploader', ({ kind, maxEdge = 2000, maxKb = 8192, endpoint = '/uploads', initialUrl = null, initialId = '', animated = false } = {}) => ({
         previewUrl: initialUrl,
         uploadId: initialId,
         state: initialUrl ? 'existing' : 'idle', // idle | existing | processing | uploading | sent | done | error
@@ -100,6 +101,10 @@ export default function registerUploader(Alpine) {
         async handle(original) {
             this.error = '';
 
+            if (animated && !ANIMATED.includes(original.type)) {
+                this.fail('Animated images must be a GIF or WebP file.');
+                return;
+            }
             if (!ACCEPTED.includes(original.type)) {
                 this.fail('Please choose a JPG, PNG, WebP or GIF image.');
                 return;
@@ -111,7 +116,8 @@ export default function registerUploader(Alpine) {
 
             this.state = 'processing';
             this.fileName = original.name;
-            const file = await downscale(original, maxEdge);
+            // Animated images are uploaded as-is: re-encoding on a canvas would keep only the first frame.
+            const file = animated ? original : await downscale(original, maxEdge);
 
             if (file.size > maxKb * 1024) {
                 this.fail(`That image is still larger than ${Math.round(maxKb / 1024)} MB after optimizing. Try a smaller file.`);

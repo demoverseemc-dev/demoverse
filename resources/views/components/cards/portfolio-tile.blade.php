@@ -1,9 +1,10 @@
-@props(['item'])
+@props(['item', 'frame' => 'aspect-[4/3]'])
 
-{{-- Portfolio artwork tile. Links to the accessible detail page. Expects: category eager-loaded (optional). --}}
+{{-- Portfolio artwork tile. Links to the accessible detail page. Expects: category eager-loaded (optional).
+     `frame` sets the image shape; an empty frame keeps the artwork's own proportions (masonry layout). --}}
 <a href="{{ route('portfolio.show', $item) }}" {{ $attributes->class('group relative block overflow-hidden rounded-2xl border border-line bg-white shadow-soft focus-visible:ring-4 focus-visible:ring-brand-200') }}>
-    <div class="media-frame aspect-[4/3]">
-        <img src="{{ $item->imageUrl() }}" alt="{{ $item->title }}" loading="lazy" decoding="async" width="640" height="480">
+    <div class="media-frame {{ $frame }}">
+        <img src="{{ $item->imageUrl() }}" alt="{{ $item->title }}" loading="lazy" decoding="async" width="640" height="480" @if ($frame === '') style="height: auto" @endif>
     </div>
     <div class="flex items-start justify-between gap-3 p-4">
         <div class="min-w-0">

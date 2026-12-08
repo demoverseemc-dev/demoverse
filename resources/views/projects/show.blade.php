@@ -43,6 +43,8 @@
                     </div>
                 </div>
 
+                <x-projects.gallery :project="$project" />
+
                 <section class="card p-6 sm:p-8" aria-labelledby="about-heading">
                     <h2 id="about-heading" class="section-title">About this project</h2>
                     <div class="prose-dv mt-5 break-words text-[15.5px]">
@@ -154,6 +156,7 @@
                             @case('owner')
                                 <x-sk.button :href="route('projects.manage', $project)" block>Manage Team</x-sk.button>
                                 <a href="{{ route('projects.edit', $project) }}" class="btn btn-outline w-full justify-center"><x-lucide-pencil class="size-4" aria-hidden="true" /> Edit Project</a>
+                                <a href="{{ route('projects.edit', $project) }}#gallery" class="btn btn-ghost w-full justify-center"><x-lucide-images class="size-4" aria-hidden="true" /> Add Photos &amp; Videos</a>
                                 @unless ($project->isPublished())
                                     <x-sk.button variant="secondary" :action="route('projects.publish', $project)" method="POST" block>Publish Project</x-sk.button>
                                 @endunless
@@ -171,6 +174,7 @@
                                 </p>
                                 @if ($canEdit)
                                     <a href="{{ route('projects.edit', $project) }}" class="btn btn-outline w-full justify-center"><x-lucide-pencil class="size-4" aria-hidden="true" /> Edit Project</a>
+                                    <a href="{{ route('projects.edit', $project) }}#gallery" class="btn btn-ghost w-full justify-center"><x-lucide-images class="size-4" aria-hidden="true" /> Add Photos &amp; Videos</a>
                                 @endif
                                 <x-sk.button variant="secondary" :action="route('projects.members.destroy', [$project, $user])" method="DELETE" confirm="Leave this project?" data-confirm-body="You'll lose access to the team. You can ask to join again later." data-confirm-label="Leave project" block>Leave Project</x-sk.button>
                                 @break

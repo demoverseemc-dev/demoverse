@@ -4,20 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Enums\CollaborationStatus;
 use App\Enums\CommissionAvailability;
+use App\Enums\ThemePreference;
 use App\Http\Requests\Settings\DestroyAccountRequest;
 use App\Http\Requests\Settings\UpdateAppearanceRequest;
 use App\Http\Requests\Settings\UpdatePreferencesRequest;
 use App\Http\Requests\Settings\UpdatePrivacyRequest;
 use App\Models\Upload;
 use App\Models\User;
+use App\Services\ProjectMediaService;
 use App\Services\UploadService;
 use App\Support\Entitlements;
+use App\Support\ProfileStyle;
 use App\Support\Respond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravel\Fortify\Fortify;
 
@@ -61,6 +65,8 @@ class SettingsController extends Controller
             'entitlements' => Entitlements::for($user),
             'subscription' => $user->subscription,
             'payments' => $user->paymentTransactions()->latest()->limit(12)->get(),
+            'profileStyle' => ProfileStyle::saved($user->profile),
+            'verificationRequest' => $user->verificationRequests()->latest('id')->first(),
         ]);
     }
 
@@ -110,12 +116,25 @@ class SettingsController extends Controller
      */
     public function updateAppearance(UpdateAppearanceRequest $request): JsonResponse|RedirectResponse
     {
-        $request->user()->settings()->updateOrCreate([], [
+        $request->user()->settings()->updateOrCreate([], array_filter([
             'sidebar_collapsed' => $request->boolean('sidebar_collapsed'),
             'reduce_motion' => $request->boolean('reduce_motion'),
-        ]);
+            'theme' => $request->enum('theme', ThemePreference::class),
+        ], fn ($value) => $value !== null));
 
         return Respond::success($request, 'Appearance saved', route('settings.edit').'#appearance');
+    }
+
+    /**
+     * Quick light / dark / system switch (top bar menu). Guests keep their choice in the browser only.
+     */
+    public function updateTheme(Request $request): JsonResponse|RedirectResponse
+    {
+        $data = $request->validate(['theme' => ['required', Rule::enum(ThemePreference::class)]]);
+
+        $request->user()->settings()->updateOrCreate([], ['theme' => $data['theme']]);
+
+        return Respond::success($request, ThemePreference::from($data['theme'])->label().' theme on', extra: ['theme' => $data['theme']]);
     }
 
     /**
@@ -143,7 +162,11 @@ class SettingsController extends Controller
     {
         $user->loadMissing('profile');
 
-        $paths = collect([$user->profile->avatar_path, $user->profile->cover_path])
+        $paths = collect([
+            $user->profile->avatar_path, $user->profile->cover_path,
+            $user->profile->avatar_animated_path, $user->profile->banner_animated_path,
+        ])
+            ->merge(app(ProjectMediaService::class)->filesOf($user->projects()->pluck('id')->all()))
             ->merge($user->portfolioItems()->pluck('image_path'))
             ->merge($user->projects()->pluck('cover_path'))
             ->merge($user->commissionOfferings()->pluck('sample_image_path'))

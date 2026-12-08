@@ -11,15 +11,23 @@
         $platforms = \App\Models\Profile::SOCIAL_PLATFORMS;
         $viewer = auth()->user();
         $websiteHost = $profile->website_url ? preg_replace('/^www\./', '', (string) parse_url($profile->website_url, PHP_URL_HOST)) : null;
+        // Premium profile customization (theme, accent, banner, layout); the standard look otherwise.
+        $style = \App\Support\ProfileStyle::for($artist);
+        $portfolioGrid = match ($style->layout) {
+            'masonry' => 'columns-1 gap-5 sm:columns-2 lg:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid',
+            'compact' => 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4',
+            default => 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3',
+        };
     @endphp
 
-    <div class="space-y-6 lg:space-y-8"
+    <div @class(['space-y-6 lg:space-y-8', $style->wrapperClasses()]) @if ($style->wrapperStyle()) style="{{ $style->wrapperStyle() }}" @endif
+        data-profile-theme="{{ $style->theme }}" data-portfolio-layout="{{ $style->layout }}"
         x-data="{ followers: {{ $stats['followers'] }} }"
         x-on:follow-changed.window="if ($event.detail.username === @js($artist->username)) followers = $event.detail.followers">
 
         {{-- Header --}}
         <section class="card relative animate-fade-up" aria-labelledby="artist-name">
-            <x-profile.cover :profile="$profile" class="h-36 rounded-t-[var(--radius-card)] sm:h-52 lg:h-60" />
+            <x-profile.cover :profile="$profile" :profile-style="$style" class="h-36 rounded-t-[var(--radius-card)] sm:h-52 lg:h-60" />
 
             <div class="px-5 pb-6 sm:px-8 lg:px-10">
                 <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -35,7 +43,7 @@
                         <div class="min-w-0 sm:pb-1">
                             <h1 id="artist-name" class="flex flex-wrap items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-ink sm:text-[32px]">
                                 <span class="break-words">{{ $artist->name }}</span>
-                                <x-ui.verified-badge :user="$artist" class="text-[0.85em]" />
+                                <x-ui.verified-badge :user="$artist" interactive class="text-[0.85em]" />
                                 <x-ui.premium-badge :user="$artist" />
                                 <x-ui.demo-badge :user="$artist" />
                             </h1>
@@ -151,9 +159,13 @@
                             <x-ui.empty-state icon="image" title="No artwork yet" :description="$artist->name.' hasn\'t shared any artwork yet. Follow them to see new pieces in your feed.'" />
                         @endif
                     @else
-                        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div class="{{ $portfolioGrid }}">
                             @foreach ($portfolio as $item)
-                                <x-cards.portfolio-tile :item="$item" />
+                                @if ($style->layout === 'showcase' && $loop->first && $portfolio->onFirstPage())
+                                    <x-cards.portfolio-tile :item="$item" frame="aspect-[16/9]" class="sm:col-span-2 lg:col-span-3" />
+                                @else
+                                    <x-cards.portfolio-tile :item="$item" :frame="$style->layout === 'masonry' ? '' : 'aspect-[4/3]'" />
+                                @endif
                             @endforeach
                         </div>
                         @if ($portfolio->hasPages())
