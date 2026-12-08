@@ -7,6 +7,7 @@
                 <p class="flex items-center gap-1.5 font-display text-lg font-bold text-ink">
                     <span class="truncate">{{ $user->name }}</span>
                     <x-ui.verified-badge :user="$user" />
+                    <x-ui.premium-badge :user="$user" />
                 </p>
                 <p class="text-sm text-ink-2">{{ '@'.$user->username }}</p>
                 <x-ui.role-badges :profile="$profile" class="mt-2" />

@@ -229,6 +229,7 @@
                         <p class="flex flex-wrap items-center gap-1.5 font-display font-bold text-ink">
                             <a href="{{ $otherParty->profileUrl() }}" class="hover:text-brand-700">{{ $otherParty->name }}</a>
                             <x-ui.verified-badge :user="$otherParty" />
+                            <x-ui.premium-badge :user="$otherParty" />
                             <x-ui.demo-badge :user="$otherParty" />
                         </p>
                         <p class="truncate text-sm text-ink-2">{{ '@'.$otherParty->username }}</p>

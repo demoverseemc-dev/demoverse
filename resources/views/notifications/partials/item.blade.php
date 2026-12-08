@@ -40,7 +40,7 @@
                     <span class="mt-1 line-clamp-2 block text-sm leading-relaxed text-ink-2">{{ $n['body'] }}</span>
                 @endif
                 @if ($n['actor'] && $n['actor']['username'])
-                    <span class="mt-1.5 block text-xs font-medium text-ink-2">{{ $n['actor']['name'] }} · {{ '@'.$n['actor']['username'] }}</span>
+                    <span class="mt-1.5 flex items-center gap-1 text-xs font-medium text-ink-2">{{ $n['actor']['name'] }}@if ($n['actor']['premium'] ?? false)<x-ui.premium-badge force :interactive="false" class="!size-4" />@endif · {{ '@'.$n['actor']['username'] }}</span>
                 @endif
             </span>
 

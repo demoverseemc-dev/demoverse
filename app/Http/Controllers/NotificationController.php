@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\Respond;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -22,8 +23,15 @@ class NotificationController extends Controller
      */
     public const ICONS = [
         'bell', 'message-square', 'user-plus', 'handshake', 'badge-check', 'circle-x', 'palette', 'refresh-cw',
-        'users', 'user-minus',
+        'users', 'user-minus', 'gem', 'calendar-clock',
     ];
+
+    /**
+     * Usernames of notification actors who currently have Premium.
+     *
+     * @var array<string, true>
+     */
+    private array $premiumActors = [];
 
     public function index(Request $request): View
     {
@@ -32,6 +40,7 @@ class NotificationController extends Controller
 
         $all = $user->notifications()->paginate(20)->withQueryString();
         $unread = $user->unreadNotifications()->paginate(20, ['*'], 'unread_page')->withQueryString();
+        $this->rememberPremiumActors($all->getCollection()->merge($unread->getCollection()));
 
         return view('notifications.index', [
             'tab' => $tab,
@@ -47,12 +56,12 @@ class NotificationController extends Controller
     public function feed(Request $request): JsonResponse
     {
         $user = $request->user();
+        $latest = $user->notifications()->limit(8)->get();
+        $this->rememberPremiumActors($latest);
 
         return response()->json([
             'unread_count' => $user->unreadNotifications()->count(),
-            'items' => $user->notifications()
-                ->limit(8)
-                ->get()
+            'items' => $latest
                 ->map(fn (DatabaseNotification $notification) => $this->present($notification, $request))
                 ->values(),
         ]);
@@ -105,11 +114,37 @@ class NotificationController extends Controller
                 'username' => $actor['username'] ?? null,
                 'avatar' => $actor['avatar'] ?? null,
                 'initials' => $this->initials((string) ($actor['name'] ?? '')),
+                // Looked up live, so the badge disappears from old notifications when Premium ends.
+                'premium' => isset($this->premiumActors[(string) ($actor['username'] ?? '')]),
             ] : null,
             'read' => $notification->read_at !== null,
             'time_human' => $notification->created_at?->diffForHumans() ?? '',
             'time_iso' => $notification->created_at?->toIso8601String() ?? '',
         ];
+    }
+
+    /**
+     * Load which notification actors currently have Premium (one query per page of notifications).
+     *
+     * @param  iterable<DatabaseNotification>  $notifications
+     */
+    protected function rememberPremiumActors(iterable $notifications): void
+    {
+        $usernames = collect($notifications)
+            ->map(fn (DatabaseNotification $notification) => $notification->data['actor']['username'] ?? null)
+            ->filter(fn ($username) => is_string($username) && $username !== '')
+            ->unique()
+            ->values();
+
+        if ($usernames->isEmpty()) {
+            return;
+        }
+
+        User::query()
+            ->whereIn('username', $usernames)
+            ->where('premium_expires_at', '>', now())
+            ->pluck('username')
+            ->each(fn (string $username) => $this->premiumActors[$username] = true);
     }
 
     /**

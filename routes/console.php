@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('demoverse:prune-uploads')->daily()->withoutOverlapping();
+Schedule::command('demoverse:premium-maintain')->hourly()->withoutOverlapping();

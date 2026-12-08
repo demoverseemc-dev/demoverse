@@ -9,6 +9,7 @@ use App\Models\CreativeRole;
 use App\Models\Project;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\ViewTracker;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -98,7 +99,7 @@ class ArtistController extends Controller
     /**
      * A public artist profile (reference image 1).
      */
-    public function show(Request $request, User $user): View|Response
+    public function show(Request $request, User $user, ViewTracker $views): View|Response
     {
         $viewer = $request->user();
         $isOwner = $viewer !== null && $viewer->is($user);
@@ -110,6 +111,8 @@ class ArtistController extends Controller
         }
 
         $user->load(['profile.creativeRoles', 'settings', 'skills'])->loadCount(['followers', 'following']);
+
+        $views->recordProfile($user->id, $request);
 
         $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'portfolio';
 
@@ -127,8 +130,15 @@ class ArtistController extends Controller
                 ->where('projects.user_id', $user->id)
                 ->orWhereHas('members', fn (Builder $members) => $members->whereKey($user->id)));
 
+        // The artist's pinned projects come first (as many as their plan allows), oldest pin first.
+        $pinnedIds = Project::visiblePinIdsFor($user);
+
         $projects = (clone $projectsQuery)
             ->with(['category', 'owner.profile', 'skills'])
+            ->when($pinnedIds !== [], function (Builder $query) use ($pinnedIds) {
+                $cases = collect($pinnedIds)->map(fn (int $id, int $rank) => "when projects.id = {$id} then {$rank}")->implode(' ');
+                $query->orderByRaw("case {$cases} else ".count($pinnedIds).' end');
+            })
             ->withCount('members')
             ->when($viewer, fn (Builder $query) => $query->withExists([
                 'savedBy as is_saved' => fn (Builder $saved) => $saved->where('saved_projects.user_id', $viewer->id),
@@ -160,6 +170,7 @@ class ArtistController extends Controller
             'tabs' => self::TABS,
             'portfolio' => $portfolio,
             'projects' => $projects,
+            'pinnedIds' => $pinnedIds,
             'offerings' => $offerings,
             'activity' => $activity,
             'activityVisible' => $activityVisible,

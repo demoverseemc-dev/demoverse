@@ -7,6 +7,7 @@ use App\Enums\CollaborationStatus;
 use App\Enums\ProjectStage;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectVisibility;
+use App\Support\Entitlements;
 use App\Support\Media;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -51,6 +52,7 @@ class Project extends Model
             'external_links' => 'array',
             'is_featured' => 'boolean',
             'published_at' => 'datetime',
+            'pinned_at' => 'datetime',
             'max_team_size' => 'integer',
             'progress' => 'integer',
         ];
@@ -132,6 +134,31 @@ class Project extends Model
     {
         $query->where('status', ProjectStatus::Published)
             ->where('visibility', ProjectVisibility::Public);
+    }
+
+    /**
+     * Ids of the owner's pinned, publicly visible projects that their plan currently allows (oldest pin
+     * first). Pins beyond the allowance — e.g. after Premium ends — are kept but not shown until renewal.
+     *
+     * @return array<int, int>
+     */
+    public static function visiblePinIdsFor(User $owner): array
+    {
+        $limit = (int) Entitlements::for($owner)->limit('pinned_projects');
+
+        if ($limit <= 0) {
+            return [];
+        }
+
+        return self::query()
+            ->discoverable()
+            ->where('projects.user_id', $owner->id)
+            ->whereNotNull('pinned_at')
+            ->orderBy('pinned_at')
+            ->limit($limit)
+            ->pluck('projects.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     public function isPublished(): bool

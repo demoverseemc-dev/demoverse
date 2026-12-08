@@ -15,6 +15,8 @@ use App\Models\Skill;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\UploadService;
+use App\Services\ViewTracker;
+use App\Support\Entitlements;
 use App\Support\Respond;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -144,11 +146,15 @@ class ProjectController extends Controller
     /**
      * Project page. Drafts and private projects return 404 to anyone outside the team.
      */
-    public function show(Request $request, Project $project): View
+    public function show(Request $request, Project $project, ViewTracker $views): View
     {
         abort_unless(Gate::allows('view', $project), 404);
 
         $user = $request->user();
+
+        if ($project->isPublished()) {
+            $views->recordProject($project->id, $project->user_id, $request);
+        }
 
         $project->load(['category', 'owner.profile', 'skills', 'members.profile.creativeRoles'])->loadCount('members');
 
@@ -365,7 +371,11 @@ class ProjectController extends Controller
         $tabs = ['owned' => 'Owned', 'collaborating' => 'Collaborating', 'requests' => 'Requests'];
         $tab = array_key_exists((string) $request->query('tab'), $tabs) ? (string) $request->query('tab') : 'owned';
 
-        return view('projects.mine', compact('owned', 'collaborating', 'requests', 'tabs', 'tab'));
+        $pinLimit = (int) Entitlements::for($user)->limit('pinned_projects');
+        $pinnedCount = $owned->whereNotNull('pinned_at')->count();
+        $isPremium = $user->isPremium();
+
+        return view('projects.mine', compact('owned', 'collaborating', 'requests', 'tabs', 'tab', 'pinLimit', 'pinnedCount', 'isPremium'));
     }
 
     /**

@@ -25,7 +25,13 @@
         ['route' => 'projects.mine', 'label' => 'My Projects', 'icon' => 'folder-kanban', 'active' => ['projects.mine', 'projects.create', 'projects.edit', 'projects.manage']],
         ['route' => 'commissions.manage', 'label' => 'My Commissions', 'icon' => 'briefcase', 'active' => ['commissions.manage', 'commissions.create', 'commissions.edit', 'commission-requests.*']],
         ['route' => 'saved.index', 'label' => 'Saved', 'icon' => 'bookmark', 'active' => ['saved.*']],
+        ['route' => 'analytics.index', 'label' => 'Analytics', 'icon' => 'chart-column', 'active' => ['analytics.*']],
+        ['route' => 'premium.show', 'label' => 'Premium', 'icon' => 'gem', 'active' => ['premium.*']],
     ] : [];
+    if ($user?->isAdmin()) {
+        $studio[] = ['route' => 'admin.premium.index', 'label' => 'Admin', 'icon' => 'shield-user', 'active' => ['admin.*']];
+    }
+    $entitlements = $user ? \App\Support\Entitlements::for($user) : null;
     $isActive = fn (array $patterns) => request()->routeIs(...$patterns);
     $collapsedDefault = (bool) $user?->settings?->sidebar_collapsed;
 
@@ -301,5 +307,11 @@
                 @endforeach
             </ul>
         </nav>
+
+        @if ($entitlements)
+            {{-- Plan limits mirrored for friendlier client-side checks; the server enforces every one of them. --}}
+            <script>window.DV_PLAN = @js($entitlements->toClient());</script>
+            <x-premium.upgrade-dialog :entitlements="$entitlements" />
+        @endif
     </div>
 </x-layouts.base>

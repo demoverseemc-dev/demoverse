@@ -11,6 +11,7 @@ use App\Http\Requests\Settings\UpdatePrivacyRequest;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\UploadService;
+use App\Support\Entitlements;
 use App\Support\Respond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ class SettingsController extends Controller
      */
     public function edit(Request $request): View|RedirectResponse
     {
-        $user = $request->user()->load(['profile', 'settings']);
+        $user = $request->user()->load(['profile', 'settings', 'subscription']);
         $passwordConfirmed = $this->passwordRecentlyConfirmed($request);
         $twoFactorEnabled = filled($user->two_factor_secret);
         $twoFactorConfirmed = $twoFactorEnabled && $user->two_factor_confirmed_at !== null;
@@ -57,6 +58,9 @@ class SettingsController extends Controller
             'setupKey' => $twoFactorEnabled && ! $twoFactorConfirmed ? Fortify::currentEncrypter()->decrypt($user->two_factor_secret) : null,
             'recoveryCodes' => $twoFactorConfirmed && $revealCodes && $passwordConfirmed ? $user->recoveryCodes() : [],
             'commissionOptions' => CommissionAvailability::options(),
+            'entitlements' => Entitlements::for($user),
+            'subscription' => $user->subscription,
+            'payments' => $user->paymentTransactions()->latest()->limit(12)->get(),
         ]);
     }
 

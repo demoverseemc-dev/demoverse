@@ -58,6 +58,7 @@
                             <span class="truncate">{{ $title }}</span>
                             @if ($other)
                                 <x-ui.verified-badge :user="$other" />
+                                <x-ui.premium-badge :user="$other" />
                                 <x-ui.demo-badge :user="$other" />
                             @endif
                         </h2>

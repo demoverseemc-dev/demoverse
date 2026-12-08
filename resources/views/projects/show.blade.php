@@ -93,6 +93,7 @@
                                     <p class="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
                                         <a href="{{ $member->profileUrl() }}" class="truncate hover:text-brand-700">{{ $member->name }}</a>
                                         <x-ui.verified-badge :user="$member" />
+                                        <x-ui.premium-badge :user="$member" />
                                         <x-ui.demo-badge :user="$member" />
                                     </p>
                                     <p class="truncate text-sm text-ink-2">{{ $member->pivot->title ?: implode(' · ', array_slice($member->profile->roleNames(), 0, 2)) }}</p>
@@ -237,6 +238,7 @@
                                 <p class="flex flex-wrap items-center gap-1.5 font-display text-lg font-bold text-ink">
                                     <a href="{{ $project->owner->profileUrl() }}" class="hover:text-brand-700">{{ $project->owner->name }}</a>
                                     <x-ui.verified-badge :user="$project->owner" />
+                                    <x-ui.premium-badge :user="$project->owner" />
                                     <x-ui.demo-badge :user="$project->owner" />
                                 </p>
                                 <p class="truncate text-sm text-ink-2">{{ '@'.$project->owner->username }}</p>

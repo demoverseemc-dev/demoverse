@@ -1,4 +1,4 @@
-@props(['project', 'showCreator' => true])
+@props(['project', 'showCreator' => true, 'pinned' => false])
 
 {{--
     Project card. Expects: category, owner.profile, skills eager-loaded; members_count via withCount('members');
@@ -23,6 +23,9 @@
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-brand-950/45 to-transparent"></div>
         @if ($project->category)
             <span class="badge badge-solid absolute bottom-3 left-3 shadow-sm">{{ $project->category->name }}</span>
+        @endif
+        @if ($pinned)
+            <span class="badge badge-brand absolute left-3 top-3 shadow-sm"><x-lucide-pin class="size-3.5" aria-hidden="true" /> Pinned</span>
         @endif
     </div>
 
@@ -69,6 +72,7 @@
                 <span class="relative z-10 flex min-w-0 items-center gap-2">
                     <x-ui.avatar :user="$project->owner" size="xs" />
                     <a href="{{ $project->owner->profileUrl() }}" class="truncate hover:text-brand-700">{{ $project->owner->name }}</a>
+                    <x-ui.premium-badge :user="$project->owner" />
                     <x-ui.demo-badge :user="$project->owner" />
                 </span>
             @endif

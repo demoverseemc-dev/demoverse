@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\CollaborationRequestController;
 use App\Http\Controllers\CommissionOfferingController;
@@ -14,12 +16,16 @@ use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageReactionController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PayMongoWebhookController;
 use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\PremiumController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\ProjectPinController;
 use App\Http\Controllers\SavedProjectController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +44,12 @@ Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
 
 Route::get('/explore', ExploreController::class)->name('explore');
+
+// Premium plans (guests can compare plans; buying requires an account).
+Route::get('/premium', [PremiumController::class, 'show'])->name('premium.show');
+
+// PayMongo webhooks: authenticated by the Paymongo-Signature header, so exempt from CSRF (bootstrap/app.php).
+Route::post('/webhooks/paymongo', PayMongoWebhookController::class)->middleware('throttle:120,1')->name('webhooks.paymongo');
 
 /*
 |--------------------------------------------------------------------------
@@ -74,6 +86,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/projects/{project}/publish', [ProjectController::class, 'publish'])->name('projects.publish');
     Route::get('/projects/{project}/manage', [ProjectController::class, 'manage'])->name('projects.manage');
     Route::post('/projects/{project}/bookmark', [SavedProjectController::class, 'toggle'])->middleware('throttle:actions')->name('projects.bookmark');
+    Route::post('/projects/{project}/pin', [ProjectPinController::class, 'toggle'])->middleware('throttle:actions')->name('projects.pin');
     Route::get('/saved', [SavedProjectController::class, 'index'])->name('saved.index');
 
     // Collaboration requests + team
@@ -135,6 +148,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/settings/privacy', [SettingsController::class, 'updatePrivacy'])->name('settings.privacy');
     Route::put('/settings/appearance', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
     Route::delete('/settings/account', [SettingsController::class, 'destroyAccount'])->name('settings.account.destroy');
+
+    // Premium checkout (PayMongo). Returning from checkout never activates Premium by itself.
+    Route::post('/premium/checkout', [PremiumController::class, 'checkout'])->middleware('throttle:checkout')->name('premium.checkout');
+    Route::get('/premium/checkout/{transaction}/return', [PremiumController::class, 'returned'])->name('premium.checkout.return');
+    Route::get('/premium/checkout/{transaction}/cancel', [PremiumController::class, 'canceled'])->name('premium.checkout.cancel');
+    Route::get('/premium/checkout/{transaction}/status', [PremiumController::class, 'status'])->middleware('throttle:30,1')->name('premium.checkout.status');
+    Route::post('/settings/premium/cancel', [SubscriptionController::class, 'cancel'])->middleware('throttle:actions')->name('settings.premium.cancel');
+    Route::post('/settings/premium/resume', [SubscriptionController::class, 'resume'])->middleware('throttle:actions')->name('settings.premium.resume');
+
+    // Creator analytics (totals for everyone, trends for Premium).
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+
+    // Admin area (platform staff only).
+    Route::middleware('can:access-admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/premium', [PremiumAdminController::class, 'index'])->name('premium.index');
+        Route::post('/premium/users/{user}/grant', [PremiumAdminController::class, 'grant'])->middleware('throttle:actions')->name('premium.grant');
+        Route::post('/premium/users/{user}/revoke', [PremiumAdminController::class, 'revoke'])->middleware('throttle:actions')->name('premium.revoke');
+    });
 });
 
 /*

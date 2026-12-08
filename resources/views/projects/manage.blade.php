@@ -68,6 +68,7 @@
                                             <p class="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
                                                 <a href="{{ $collabRequest->user->profileUrl() }}" class="hover:text-brand-700">{{ $collabRequest->user->name }}</a>
                                                 <x-ui.verified-badge :user="$collabRequest->user" />
+                                                <x-ui.premium-badge :user="$collabRequest->user" />
                                                 <x-ui.demo-badge :user="$collabRequest->user" />
                                             </p>
                                             <p class="mt-0.5 text-sm text-ink-2">
@@ -126,6 +127,7 @@
                                         <p class="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
                                             <a href="{{ $member->profileUrl() }}" class="truncate hover:text-brand-700">{{ $member->name }}</a>
                                             <x-ui.verified-badge :user="$member" />
+                                            <x-ui.premium-badge :user="$member" />
                                             <x-ui.demo-badge :user="$member" />
                                             @if ($isOwnerRow)
                                                 <span class="badge badge-brand"><x-lucide-crown class="size-3.5" aria-hidden="true" /> Owner</span>

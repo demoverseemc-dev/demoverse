@@ -118,6 +118,19 @@ export default function registerUploader(Alpine) {
                 return;
             }
 
+            // Friendly early check against the plan's remaining storage (the server enforces it regardless).
+            const plan = window.DV_PLAN;
+            if (plan && typeof plan.storage_remaining === 'number' && file.size > plan.storage_remaining) {
+                const message =
+                    plan.plan === 'premium'
+                        ? 'Your storage is full. Remove some files to upload more.'
+                        : 'This image doesn’t fit in your remaining free storage. Remove some files or upgrade to Premium.';
+                this.state = 'error';
+                this.error = message;
+                window.dispatchEvent(new CustomEvent('dv-plan-limit', { detail: { key: 'storage', message, premium: plan.plan === 'premium' } }));
+                return;
+            }
+
             if (this.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(this.previewUrl);
             this.previewUrl = URL.createObjectURL(file);
             this.upload(file);
@@ -154,6 +167,9 @@ export default function registerUploader(Alpine) {
                 }
 
                 if (xhr.status >= 200 && xhr.status < 300 && body?.id) {
+                    if (window.DV_PLAN && typeof window.DV_PLAN.storage_remaining === 'number') {
+                        window.DV_PLAN.storage_remaining = Math.max(0, window.DV_PLAN.storage_remaining - file.size);
+                    }
                     this.uploadId = body.id;
                     this.removed = false;
                     this.state = 'done';
@@ -171,6 +187,15 @@ export default function registerUploader(Alpine) {
                             ? 'That image is too large to upload.'
                             : 'Upload failed. Please try again.';
                 this.uploadId = '';
+
+                if (xhr.status === 422 && body?.plan_limit) {
+                    // A plan limit (e.g. storage full): explain it in the upgrade dialog instead of an error toast.
+                    this.state = 'error';
+                    this.error = message;
+                    window.dispatchEvent(new CustomEvent('dv-plan-limit', { detail: { ...body.plan_limit, message } }));
+                    return;
+                }
+
                 this.fail(message);
             });
 

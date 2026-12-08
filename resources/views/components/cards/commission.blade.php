@@ -29,6 +29,7 @@
             <x-ui.avatar :user="$offering->artist" size="xs" />
             <span class="truncate">{{ $offering->artist->name }}</span>
             <x-ui.verified-badge :user="$offering->artist" />
+            <x-ui.premium-badge :user="$offering->artist" />
             <x-ui.demo-badge :user="$offering->artist" />
         </div>
         <div class="mt-auto flex items-center justify-between gap-3 pt-4">

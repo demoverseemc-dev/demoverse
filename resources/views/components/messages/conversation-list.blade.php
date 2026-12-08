@@ -115,6 +115,7 @@
                                     <span data-title @class(['truncate text-[15px] text-ink', 'font-bold' => $showUnread, 'font-semibold' => ! $showUnread])>{{ $title }}</span>
                                     @if ($other)
                                         <x-ui.verified-badge :user="$other" class="text-[15px]" />
+                                        <x-ui.premium-badge :user="$other" />
                                         <x-ui.demo-badge :user="$other" />
                                     @endif
                                     @if ($isGroup)

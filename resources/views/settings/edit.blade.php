@@ -2,6 +2,7 @@
     $nav = [
         'profile' => ['label' => 'Profile', 'icon' => 'user-round'],
         'account' => ['label' => 'Account', 'icon' => 'mail'],
+        'premium' => ['label' => 'Premium', 'icon' => 'gem'],
         'privacy' => ['label' => 'Privacy', 'icon' => 'shield'],
         'notifications' => ['label' => 'Notifications', 'icon' => 'bell'],
         'appearance' => ['label' => 'Appearance', 'icon' => 'sun-medium'],
@@ -35,7 +36,7 @@
         <header class="mb-6 md:mb-8">
             <p class="eyebrow !text-brand-700">Your account</p>
             <h1 class="mt-2 font-display text-[1.9rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[2.25rem]">Settings</h1>
-            <p class="mt-1.5 max-w-2xl text-[15px] text-ink-2">Manage your profile, privacy, notifications and account security.</p>
+            <p class="mt-1.5 max-w-2xl text-[15px] text-ink-2">Manage your profile, Premium, privacy, notifications and account security.</p>
         </header>
 
         {{-- Phones: compact sticky pill bar (scrolls horizontally inside itself). --}}
@@ -80,6 +81,7 @@
             <div class="min-w-0 space-y-6 md:space-y-8">
                 @include('settings.partials.profile')
                 @include('settings.partials.account')
+                @include('settings.partials.premium')
                 @include('settings.partials.privacy')
                 @include('settings.partials.notifications')
                 @include('settings.partials.appearance')

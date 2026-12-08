@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
+use App\Exceptions\PlanLimitExceeded;
 use App\Models\Upload;
 use App\Models\User;
+use App\Support\Entitlements;
 use App\Support\Media;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -34,11 +38,35 @@ class UploadService
 
     /**
      * Store an already-validated image and record it as an unattached upload.
+     *
+     * The storage quota check and the upload record are made under a per-user lock, so parallel uploads
+     * cannot each see "enough space" and together go over the plan's allowance.
+     *
+     * @throws PlanLimitExceeded when the file does not fit in the user's remaining storage
      */
     public function store(UploadedFile $file, string $kind, User $user): Upload
     {
         $kindConfig = config("demoverse.uploads.kinds.$kind");
         abort_if($kindConfig === null, 422, 'Unknown upload kind.');
+
+        try {
+            return Cache::lock('uploads:quota:'.$user->id, 60)->block(15, fn () => $this->storeWithinQuota($file, $kind, $kindConfig, $user));
+        } catch (LockTimeoutException) {
+            abort(429, 'Another upload is still finishing. Please try again in a moment.');
+        }
+    }
+
+    /**
+     * @param  array{dir: string, max_edge: int}  $kindConfig
+     */
+    private function storeWithinQuota(UploadedFile $file, string $kind, array $kindConfig, User $user): Upload
+    {
+        $entitlements = Entitlements::for($user);
+        $size = (int) ($file->getSize() ?: 0);
+
+        if ($size > $entitlements->storageRemaining()) {
+            throw new PlanLimitExceeded('storage', $this->quotaMessage($entitlements, $size), 'file', $user);
+        }
 
         $disk = config('demoverse.uploads.disk');
         $extension = strtolower($file->guessExtension() ?: $file->extension() ?: 'jpg');
@@ -60,6 +88,25 @@ class UploadService
             'width' => $dimensions[0],
             'height' => $dimensions[1],
         ]);
+    }
+
+    private function quotaMessage(Entitlements $entitlements, int $size): string
+    {
+        $used = Entitlements::bytes($entitlements->storageUsed());
+        $limit = Entitlements::bytes($entitlements->storageLimit());
+
+        if ($entitlements->storageRemaining() === 0) {
+            return $entitlements->isPremium()
+                ? "Your storage is full ({$used} of {$limit}). Remove some files to upload more."
+                : "Your storage is full ({$used} of {$limit}). Remove some files, or upgrade to Premium for ".Entitlements::premiumStorageLabel().'.';
+        }
+
+        $needed = Entitlements::bytes($size);
+        $left = Entitlements::bytes($entitlements->storageRemaining());
+
+        return $entitlements->isPremium()
+            ? "This file needs {$needed}, but only {$left} of storage is left."
+            : "This file needs {$needed}, but only {$left} of your free {$limit} is left. Upgrade to Premium for ".Entitlements::premiumStorageLabel().'.';
     }
 
     /**

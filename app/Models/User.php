@@ -35,6 +35,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_demo' => 'boolean',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'is_admin' => 'boolean',
+            'premium_expires_at' => 'datetime',
         ];
     }
 
@@ -74,6 +76,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function skills(): BelongsToMany
     {
         return $this->belongsToMany(Skill::class)->orderBy('name');
+    }
+
+    /** @return HasOne<Subscription, $this> */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
+    }
+
+    /** @return HasMany<PaymentTransaction, $this> */
+    public function paymentTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class);
+    }
+
+    /** @return HasMany<Upload, $this> */
+    public function uploads(): HasMany
+    {
+        return $this->hasMany(Upload::class);
     }
 
     /** @return HasMany<PortfolioItem, $this> */
@@ -182,6 +202,23 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isPlatformVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Premium is active while the paid (or admin-granted) period runs. Read from the denormalized
+     * premium_expires_at column so badges need no extra query and access ends on time by itself.
+     */
+    public function isPremium(): bool
+    {
+        return $this->premium_expires_at !== null && $this->premium_expires_at->isFuture();
+    }
+
+    /**
+     * Platform staff with access to the admin area. Set only with `php artisan demoverse:admin`.
+     */
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_admin;
     }
 
     public function avatarUrl(): ?string

@@ -853,6 +853,89 @@ sakuga-toast.dv-toast::part(toast) {
 
 /*
 |--------------------------------------------------------------------------
+| Premium: diamond badge (components/ui/premium-badge) with a slow shine and a tap/hover tooltip
+|--------------------------------------------------------------------------
+*/
+.dv-premium-badge {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    vertical-align: -0.15em;
+    border-radius: 4px;
+    outline: none;
+    cursor: default;
+}
+@media (min-width: 640px) {
+    .dv-premium-badge {
+        width: 18px;
+        height: 18px;
+    }
+}
+.dv-premium-gem {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1px 1.5px rgb(76 29 149 / 0.35));
+}
+.dv-premium-shine {
+    opacity: 0.32;
+    animation: dv-premium-shine 4.8s ease-in-out infinite;
+}
+@keyframes dv-premium-shine {
+    0%,
+    70%,
+    100% {
+        opacity: 0.32;
+    }
+    80% {
+        opacity: 0.85;
+    }
+}
+.dv-premium-badge::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 60;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: linear-gradient(120deg, #6d28d9, #2563eb);
+    color: #fff;
+    font: 600 12px/1.2 var(--font-sans);
+    letter-spacing: 0;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -12px rgb(49 46 129 / 0.7);
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    pointer-events: none;
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+}
+.dv-premium-badge:hover::after,
+.dv-premium-badge:focus-visible::after,
+.dv-premium-badge:focus::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.dv-premium-badge:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-brand-400);
+}
+
+/* Premium page and settings: the gradient used for Premium surfaces. */
+.dv-premium-gradient {
+    background-image: linear-gradient(120deg, #7c3aed 0%, #6d28d9 45%, #2563eb 100%);
+}
+.dv-premium-text {
+    background-image: linear-gradient(100deg, #7c3aed, #2563eb);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/*
+|--------------------------------------------------------------------------
 | App shell (layouts/app only — never the landing, auth or public pages)
 |--------------------------------------------------------------------------
 */

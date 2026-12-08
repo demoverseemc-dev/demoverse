@@ -36,6 +36,7 @@
                             <h1 id="artist-name" class="flex flex-wrap items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-ink sm:text-[32px]">
                                 <span class="break-words">{{ $artist->name }}</span>
                                 <x-ui.verified-badge :user="$artist" class="text-[0.85em]" />
+                                <x-ui.premium-badge :user="$artist" />
                                 <x-ui.demo-badge :user="$artist" />
                             </h1>
                             <p class="mt-0.5 text-[15px] text-ink-2">{{ '@'.$artist->username }}</p>
@@ -179,7 +180,7 @@
                     @else
                         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
                             @foreach ($projects as $project)
-                                <x-cards.project :project="$project" />
+                                <x-cards.project :project="$project" :pinned="in_array($project->id, $pinnedIds, true)" />
                             @endforeach
                         </div>
                         @if ($projects->hasPages())

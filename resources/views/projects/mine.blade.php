@@ -22,6 +22,15 @@
                     <x-sk.button :href="route('projects.create')">Create Project</x-sk.button>
                 </x-ui.empty-state>
             @else
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
+                    <p class="flex items-center gap-2 text-ink-2">
+                        <x-lucide-pin class="size-4 text-brand-600" aria-hidden="true" />
+                        <span><strong class="font-semibold text-ink">{{ min($pinnedCount, $pinLimit) }} of {{ $pinLimit }}</strong> {{ \Illuminate\Support\Str::plural('pin', $pinLimit) }} used — pinned projects appear first on your profile.</span>
+                    </p>
+                    @unless ($isPremium)
+                        <a href="{{ route('premium.show') }}" class="link-arrow">Pin up to {{ config('premium.plans.premium.pinned_projects') }} with Premium</a>
+                    @endunless
+                </div>
                 <ul class="space-y-4">
                     @foreach ($owned as $project)
                         <li x-data="{ gone: false }" x-show="!gone" x-on:dv:success="gone = true" class="card flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
@@ -29,7 +38,12 @@
                                 <x-projects.cover :project="$project" aspect="aspect-[16/10]" alt="" />
                             </a>
                             <div class="min-w-0 flex-1 space-y-2.5">
-                                <x-projects.status-badges :project="$project" />
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-projects.status-badges :project="$project" />
+                                    @if ($project->pinned_at)
+                                        <span class="badge badge-brand"><x-lucide-pin class="size-3.5" aria-hidden="true" /> Pinned</span>
+                                    @endif
+                                </div>
                                 <h2 class="font-display text-lg font-bold leading-snug text-ink">
                                     <a href="{{ route('projects.show', $project) }}" class="hover:text-brand-700">{{ $project->title }}</a>
                                 </h2>
@@ -51,6 +65,16 @@
                                 @unless ($project->isPublished())
                                     <x-sk.button size="sm" :action="route('projects.publish', $project)" method="POST">Publish</x-sk.button>
                                 @endunless
+                                @if ($project->isPublished())
+                                    <button type="button" class="btn btn-outline btn-sm" data-dv-action="{{ route('projects.pin', $project) }}" data-reload
+                                        aria-pressed="{{ $project->pinned_at ? 'true' : 'false' }}" aria-label="{{ $project->pinned_at ? 'Unpin' : 'Pin' }} {{ $project->title }}">
+                                        @if ($project->pinned_at)
+                                            <x-lucide-pin-off class="size-4" aria-hidden="true" /> Unpin
+                                        @else
+                                            <x-lucide-pin class="size-4" aria-hidden="true" /> Pin
+                                        @endif
+                                    </button>
+                                @endif
                                 <a href="{{ route('projects.edit', $project) }}" class="btn btn-outline btn-sm"><x-lucide-pencil class="size-4" aria-hidden="true" /> Edit</a>
                                 <a href="{{ route('projects.manage', $project) }}" class="btn btn-outline btn-sm"><x-lucide-users class="size-4" aria-hidden="true" /> Manage</a>
                                 <form method="POST" action="{{ route('projects.destroy', $project) }}" data-dv-ajax data-dv-confirm="Delete “{{ $project->title }}”?" data-dv-confirm-body="The project, its team and all collaboration requests will be removed. This can't be undone." data-dv-confirm-label="Delete project">

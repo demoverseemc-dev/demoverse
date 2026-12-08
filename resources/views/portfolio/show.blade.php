@@ -75,6 +75,7 @@
                         <h2 class="mt-3 flex items-center gap-1.5 font-display text-lg font-bold text-ink">
                             <a href="{{ $artist->profileUrl() }}" class="truncate hover:text-brand-700">{{ $artist->name }}</a>
                             <x-ui.verified-badge :user="$artist" />
+                            <x-ui.premium-badge :user="$artist" />
                             <x-ui.demo-badge :user="$artist" />
                         </h2>
                         <p class="text-sm text-ink-2">{{ '@'.$artist->username }}</p>

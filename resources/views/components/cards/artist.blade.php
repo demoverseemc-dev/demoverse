@@ -43,6 +43,7 @@
         <h3 class="mt-3 flex items-center gap-1.5 font-display text-[17px] font-bold text-ink">
             <a href="{{ $artist->profileUrl() }}" class="truncate after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{{ $artist->name }}</a>
             <x-ui.verified-badge :user="$artist" />
+            <x-ui.premium-badge :user="$artist" />
             <x-ui.demo-badge :user="$artist" class="relative z-10" />
         </h3>
         <p class="text-sm text-ink-2">{{ '@'.$artist->username }}</p>

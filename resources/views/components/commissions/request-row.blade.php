@@ -24,6 +24,7 @@
             <span>{{ $perspective === 'artist' ? 'From' : 'With' }}</span>
             <span class="font-semibold text-ink">{{ $person->name }}</span>
             <x-ui.verified-badge :user="$person" />
+            <x-ui.premium-badge :user="$person" />
             <x-ui.demo-badge :user="$person" />
             <span aria-hidden="true">·</span>
             <time datetime="{{ $request->created_at->toIso8601String() }}">{{ $request->created_at->diffForHumans() }}</time>

@@ -15,6 +15,7 @@
         <p class="text-[15px] leading-snug text-ink">
             <a href="{{ $actor->profileUrl() }}" class="font-semibold hover:text-brand-700">{{ $actor->name }}</a>
             <x-ui.verified-badge :user="$actor" />
+            <x-ui.premium-badge :user="$actor" />
             <x-ui.demo-badge :user="$actor" />
             <span class="text-ink-2">{{ \Illuminate\Support\Str::lcfirst($event->description()) }}</span>
         </p>

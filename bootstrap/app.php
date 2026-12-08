@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // X-Forwarded-Proto/Host; trusting only loopback keeps generated URLs https without letting remote
         // clients spoof those headers.
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
+        // PayMongo calls this from its servers; requests are authenticated by their HMAC signature instead.
+        $middleware->validateCsrfTokens(except: ['webhooks/paymongo']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

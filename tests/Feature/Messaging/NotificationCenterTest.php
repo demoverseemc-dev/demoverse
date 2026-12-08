@@ -120,7 +120,7 @@ class NotificationCenterTest extends TestCase
             ->assertJsonPath('items.0.title', 'Newest')
             ->assertJsonPath('items.0.read', false)
             ->assertJsonPath('items.0.icon', 'user-plus')
-            ->assertJsonPath('items.0.actor', ['name' => 'Mika Hoshino', 'username' => 'mika', 'avatar' => null, 'initials' => 'MH'])
+            ->assertJsonPath('items.0.actor', ['name' => 'Mika Hoshino', 'username' => 'mika', 'avatar' => null, 'initials' => 'MH', 'premium' => false])
             ->assertJsonPath('items.1.title', 'Older')
             ->assertJsonPath('items.1.read', true);
     }

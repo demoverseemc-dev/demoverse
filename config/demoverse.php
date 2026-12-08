@@ -44,7 +44,8 @@ return [
     */
 
     'uploads' => [
-        'disk' => 'public',
+        // "public" (this server) or "r2" (Cloudflare R2, see config/filesystems.php).
+        'disk' => env('DEMOVERSE_UPLOADS_DISK', 'public'),
         'max_kb' => 8192,
         'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif'],
         'kinds' => [
