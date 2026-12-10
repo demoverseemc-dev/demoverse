@@ -147,12 +147,17 @@ return [
     | through an authorized route. They never get a public URL. Sizes are in
     | kilobytes; images are downscaled in the browser before upload.
     |
+    | DEMOVERSE_PRIVATE_DISK can be "r2_private" (a separate Cloudflare R2
+    | bucket with no public access). Files are still streamed through the same
+    | authorized route. Copy existing private files first with
+    | `php artisan demoverse:copy-storage` (see DEPLOYMENT.md).
+    |
     */
 
     'messaging' => [
         'group_max_members' => (int) env('DEMOVERSE_GROUP_MAX_MEMBERS', 32),
         'attachments' => [
-            'disk' => 'local',
+            'disk' => env('DEMOVERSE_PRIVATE_DISK', 'local'),
             'max_kb' => 8192,
             'max_per_message' => 4,
             'max_edge' => 2400,
@@ -160,6 +165,24 @@ return [
         ],
         'group_avatar_max_edge' => 512,
         'reactions' => ['❤️', '😂', '🔥', '👍', '😮', '🎨', '💜'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Queue on hosting without long-running processes
+    |--------------------------------------------------------------------------
+    |
+    | Shared hosting usually allows a cron job but not a permanent
+    | `queue:work` process. With this on, the scheduler (cron runs
+    | `schedule:run` every minute) starts a short-lived worker each minute
+    | that processes waiting jobs (notification emails, video conversion)
+    | and exits. Leave it off where a real worker (Supervisor) runs.
+    |
+    */
+
+    'queue' => [
+        'work_via_scheduler' => (bool) env('QUEUE_WORK_VIA_SCHEDULER', false),
+        'max_seconds' => (int) env('QUEUE_WORK_MAX_SECONDS', 50),
     ],
 
 ];

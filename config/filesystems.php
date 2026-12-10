@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private message images live here; they are only served by the authorized attachment routes,
+            // never by Laravel's signed /storage/{path} route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -74,6 +76,24 @@ return [
             'endpoint' => env('R2_ENDPOINT'),
             'use_path_style_endpoint' => true,
             'visibility' => 'public',
+            'throw' => true,
+            'report' => true,
+        ],
+
+        /*
+         * Private Cloudflare R2 bucket for message images and group avatars (DEMOVERSE_PRIVATE_DISK=r2_private).
+         * Use a SEPARATE bucket with public access disabled: files have no URL and are only streamed to
+         * conversation participants through the authorized attachment routes.
+         */
+        'r2_private' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_PRIVATE_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
             'throw' => true,
             'report' => true,
         ],
